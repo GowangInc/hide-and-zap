@@ -2,12 +2,10 @@
 """Install verified GitHub main game assets without touching the development checkout."""
 import ctypes
 import hashlib
-import io
 import json
 import os
 from pathlib import Path
 import sys
-import tarfile
 import urllib.request
 import uuid
 
@@ -40,22 +38,21 @@ def update(destination):
     files = {e['path']: e['sha'] for e in tree if e['type'] == 'blob' and '/' not in e['path'] and e['path'].endswith(('.js', '.css', '.html', '.json', '.svg', '.png'))}
     if not {'index.html', 'sw.js', 'game.js', 'manifest.json'} <= files.keys():
         raise ValueError('Incomplete release tree')
-    archive = fetch(f'https://api.github.com/repos/{REPO}/tarball/{revision}')
     release.mkdir(exist_ok=True)
-    with tarfile.open(fileobj=io.BytesIO(archive), mode='r:gz') as tar:
-        members = {m.name.split('/', 1)[1]: m for m in tar if '/' in m.name and m.isfile() and m.name.split('/', 1)[1] in files}
-        if members.keys() != files.keys():
-            raise ValueError('Release archive does not match tree')
-        for name, expected in files.items():
-            data = tar.extractfile(members[name]).read()
+    for name, expected in files.items():
+        current = destination / name
+        data = current.read_bytes() if current.is_file() and name != 'sw.js' else b''
+        digest = hashlib.sha1(f'blob {len(data)}\0'.encode() + data).hexdigest()
+        if digest != expected:
+            data = fetch(f'https://raw.githubusercontent.com/{REPO}/{revision}/{name}')
             digest = hashlib.sha1(f'blob {len(data)}\0'.encode() + data).hexdigest()
-            if digest != expected:
-                raise ValueError(f'Blob mismatch: {name}')
-            if name == 'sw.js':
-                if data.count(b'BUILD_REVISION') != 1:
-                    raise ValueError('Missing service worker revision marker')
-                data = data.replace(b'BUILD_REVISION', revision.encode())
-            (release / name).write_bytes(data)
+        if digest != expected:
+            raise ValueError(f'Blob mismatch: {name}')
+        if name == 'sw.js':
+            if data.count(b'BUILD_REVISION') != 1:
+                raise ValueError('Missing service worker revision marker')
+            data = data.replace(b'BUILD_REVISION', revision.encode())
+        (release / name).write_bytes(data)
     (release / '.revision').write_text(revision)
     link = parent / ('.hide-zap-switch-' + uuid.uuid4().hex)
     link.symlink_to(release)
