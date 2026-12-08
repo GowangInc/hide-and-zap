@@ -16,6 +16,7 @@ A relaxed hidden-robot game set in fifteen little 3D worlds. Take your time, sea
 ## Explore and interact
 
 - **Fifteen worlds:** search orchards, harbors, markets, a greenhouse, an underwater reef, a dinosaur dig and a fairy-tale castle courtyard. After the last level, start a new tour with new hiding places.
+- **Three larger lookouts:** search a reef with two wreck sections and gliding rays, a fossil dig with a triceratops family, and a castle courtyard with rose beds and a stone arcade.
 - **Hidden in plain sight:** robots march, hop, scuttle, roll or swim. Some are disguised as people, who wander and stop on their own.
 - **Wrecks stay put:** tagged robots go dark and stop moving. They remain in the scene, without counting as new targets.
 - **A responsive world:** loose props can break, fall or react. Windows and greenhouse glass can shatter, revealing scenes or targets behind them. Buildings, fences and other permanent structures remain intact.

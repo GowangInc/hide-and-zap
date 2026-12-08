@@ -576,7 +576,9 @@ def expansion(browser,url,capture):
           if(!localStorage.getItem(key)){
             const runs=Array.from({length:12},()=>[]);
             runs[11]=['r0','r1','r2','r3','r4','r5'];
-            localStorage.setItem(key,JSON.stringify({level:11,runs,tourCleared:Array(12).fill(true)}));
+            // Exercise alternate sockets near the new salvage gear and castle planters.
+            const layouts=Array(12).fill(null).concat([2**30+9,2**30+151,2**30+34]);
+            localStorage.setItem(key,JSON.stringify({level:11,runs,layouts,tourCleared:Array(12).fill(true)}));
           }
         })();''')
         page.goto(url)
