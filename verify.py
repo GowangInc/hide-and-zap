@@ -267,7 +267,7 @@ def desktop(browser,url,capture):
     assert fingerprint(page)!=before
     capture(page,'prop-broken')
     click(page,'Zoom out')
-    rig.aim([-1.02,4.0,-10.82])  # Upper-left house window, above the crossbar.
+    rig.aim([-1.233,3.825,-10.793])  # Center of the upper-left window, where both muntins cross.
     click(page,'Zoom in')
     pane=fingerprint(page)
     gesture(page,0,0)
@@ -462,11 +462,11 @@ def mobile(browser,url,capture):
     assert before!=fingerprint(phone)
     expect(phone.locator('#count')).to_have_text('0 / 4')
 
-    def tap_scope():
-        box=phone.locator('#scope').bounding_box()
+    def tap_button(selector):
+        box=phone.locator(selector).bounding_box()
         touch_event(cdp,'touchStart',box['x']+box['width']/2,box['y']+box['height']/2)
         touch_event(cdp,'touchEnd')
-    tap_scope()
+    tap_button('#scope')
     expect(phone.locator('#view-mode')).to_have_text('3.5×')
     capture(phone,'phone-scope')
     gesture(phone,-2,1,cdp,release=False)
@@ -487,7 +487,11 @@ def mobile(browser,url,capture):
     click(phone,'关闭')
     assert phone.evaluate(saved)=={**prior,'lang':'zh-Hans'}
     expect(phone.get_by_role('button',name='缩小')).to_be_visible()
+    # Lifting after aiming, or tapping the scene, must never fire a touch shot.
     gesture(phone,2,-1,cdp)
+    gesture(phone,0,0,cdp)
+    expect(phone.locator('#count')).to_have_text('0 / 4')
+    tap_button('#fire')
     expect(phone.locator('#count')).to_have_text('1 / 4')
     expect(phone.locator('#toast')).to_contain_text('找到木结')
     context.set_offline(True)
@@ -504,7 +508,7 @@ def mobile(browser,url,capture):
     click(phone,'Close')
     expect(phone.locator('#place')).to_have_text('Pipkin Orchard')
     expect(phone.locator('#count')).to_have_text('1 / 4')
-    tap_scope()
+    tap_button('#scope')
     expect(phone.locator('#stage')).to_have_class('scoped')
     assert not errors,errors
     print(f'Mobile: {frames} animated frames / 950 ms in portrait emulation; reduced motion, touch, installation and offline')

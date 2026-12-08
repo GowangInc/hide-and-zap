@@ -300,7 +300,8 @@ const SCENES = (() => {
         prop('canopy',['#da8162','#e5b845','#ba7d9e'][i],u,.12+.07*(i%2),.21,.21,'rustle');
       });
     }
-    p(b,c,x,y,z+.221,w,h,.025,{style:'frosted',breakable:true});
+    // The glass faces the player; the permanent muntins sit immediately behind it.
+    p(b,c,x,y,z+.286,w,h,.025,{style:'frosted',breakable:true});
     p(b,'#e0bf91',x,y,z+.25,.046,h*1.09,.032);
     p(b,'#dfbf96',x,y,z+.25,w,.043,.035);
     p(b,'#c0a083',x,y-h*.55,z+.12,w*1.18,.085,.31,shades.stone);

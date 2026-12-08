@@ -3,8 +3,8 @@
   const $ = id => document.getElementById(id);
   const icon = id => `<svg class="icon" aria-hidden="true"><use href="#i-${id}"/></svg>`;
   const modes=[
-    ['semi','Semi-auto','One zap when you release.'],
-    ['automatic','Automatic','Hold to keep zapping. A quick tap fires once.'],
+    ['semi','Semi-auto','Tap Fire for one shot.'],
+    ['automatic','Automatic','Tap Fire once or hold it for continuous fire.'],
   ];
   const magnification=3.5, firstAutoDelay=230, autoInterval=185;
   const mouseHint=()=>matchMedia('(pointer: fine) and (hover: hover)').matches;
@@ -23,7 +23,7 @@
   };
   function save() { try { localStorage.setItem(store, JSON.stringify(state)); } catch { /* Play continues without storage. */ } }
   const stage = $('stage'), scope = $('scope'), dialog = $('panel'), panel = $('panel-content');
-  const warning=$('warning');
+  const warning=$('warning'), fire=$('fire');
   const chinese=()=>state.lang==='zh-Hans';
   const tr=text=>chinese()?ZH[text]??text:text;
   const homeKicker=()=>chinese()?'主屏幕':'HOME SCREEN';
@@ -34,6 +34,7 @@
       $(id).setAttribute('aria-label',tr(en));$(id).title=tr(en);
     }
     stage.setAttribute('aria-label',tr('Search view'));
+    fire.textContent=tr('Fire');
     warning.querySelector('strong').textContent=tr('Not a target');
     warning.querySelector('span').textContent=tr('A townsperson ducked out of the way. Aim at robots only.');
   }
@@ -104,11 +105,12 @@
     zoomed = scoped;
     stage.classList.toggle('scoped',zoomed);
     scope.setAttribute('aria-pressed', String(zoomed));
+    fire.hidden=!zoomed;
     scope.querySelector('span').textContent=tr(zoomed?'Zoom out':isDone()?'Field report':'Zoom in');
     $('view-mode').textContent=zoomed?`${magnification}×`:'';
     const scopedHint=mouseHint()
       ? state.mode==='automatic'?'Drag to aim · Click or hold Space to fire':'Drag to aim · Click to fire'
-      : state.mode==='automatic'?'Drag to aim · Hold to fire':'Drag to aim · Release to zap';
+      : state.mode==='automatic'?'Drag to aim · Hold Fire to repeat':'Drag to aim · Tap Fire';
     $('instructions').textContent=tr(zoomed?scopedHint:'Drag to look · Zoom to tag');
     lookout.magnify(zoomed?magnification:1);
   }
@@ -132,10 +134,10 @@
   stage.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button !== 0 || drag || dialog.open || scope.disabled) return;
     stage.focus({preventScroll:true});
-    drag = {id:e.pointerId,x:e.clientX,y:e.clientY,mouse:e.pointerType==='mouse',panning:false};
+    drag = {id:e.pointerId,x:e.clientX,y:e.clientY,mouse:e.pointerType!=='touch',panning:false};
     stage.setPointerCapture(e.pointerId);
     stage.classList.add('dragging');
-    pressTrigger(e.pointerId,!drag.mouse);
+    if(drag.mouse) pressTrigger(e.pointerId,false);
   });
   stage.addEventListener('pointermove', e => { if (drag?.id === e.pointerId) nudge(e); });
   stage.addEventListener('pointerup', e => {
@@ -144,6 +146,17 @@
     endDrag(true);
   });
   for (const event of ['pointercancel','lostpointercapture']) stage.addEventListener(event,e=>{ if (drag?.id === e.pointerId) endDrag(); });
+  fire.addEventListener('pointerdown',e=>{
+    if(e.button!==0 || trigger) return;
+    fire.setPointerCapture(e.pointerId);
+    pressTrigger(e.pointerId);
+  });
+  fire.addEventListener('pointerup',e=>releaseTrigger(e.pointerId));
+  for(const event of ['pointercancel','lostpointercapture']) fire.addEventListener(event,e=>{
+    if(trigger?.source===e.pointerId) cancelTrigger();
+  });
+  fire.addEventListener('contextmenu',e=>e.preventDefault());
+  fire.addEventListener('click',e=>{if(e.detail===0) zap();}); // Keyboard or assistive activation.
   window.addEventListener('blur',interrupt);
   document.addEventListener('visibilitychange',()=>{if(document.hidden) interrupt();});
   scope.addEventListener('click', toggleScope);

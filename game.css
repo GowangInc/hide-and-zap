@@ -27,6 +27,9 @@ main,#stage{position:fixed;inset:0}
 .controls{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 5px);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px}
 #instructions{font-size:clamp(12px,3.6vw,14px);font-weight:680;text-shadow:0 1px 6px #111910,0 1px 9px #111910;margin:0 0 4px;max-width:260px}
 .scope-control{display:grid;justify-items:center;gap:6px}
+.scope-buttons{display:flex;align-items:center;gap:10px}
+#fire{display:none;min-width:58px;min-height:58px;border:2px solid #ffd9ac;border-radius:50%;background:#944526;color:#fff7e6;font-weight:800;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+@media(any-pointer:coarse),(hover:none){#fire{display:block}}
 #view-mode{font:700 11px ui-monospace,monospace;text-shadow:0 1px 5px #111a15;margin:-2px 0}
 #view-mode:empty{display:none}
 #scope{width:clamp(65px,16vw,84px);aspect-ratio:1;display:grid;justify-items:center;align-content:center;gap:1px;pointer-events:auto;border:2px solid #ffe5ab;border-radius:50%;background:var(--amber);color:#2a2115;box-shadow:0 3px 0 #7a5037,0 5px 20px #1e261b70;font-weight:860;line-height:1.05;font-size:11px}
