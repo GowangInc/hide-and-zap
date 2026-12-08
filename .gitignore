@@ -1,0 +1,7 @@
+# Local reference images, not game assets
+/*.jpg
+.DS_Store
+.env
+.env.*
+__pycache__/
+_site/
