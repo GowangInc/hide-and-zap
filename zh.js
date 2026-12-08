@@ -4,6 +4,8 @@ const ZH = (()=>{
     'Menu':'菜单','Field notes':'搜寻笔记','Close':'关闭','Search view':'搜寻视野','Robots to find':'待寻找的机器人',
     'Route':'关卡路线','Blasters':'发射器','Sound off':'音效：关','Sound on':'音效：开','Install game':'安装游戏','Exit full screen':'退出全屏','Full screen':'全屏',
     'Effects off':'音效：关','Effects on':'音效：开','Music off':'音乐：关','Music on':'音乐：开',
+    'More options':'更多选项','Settings':'设置','Enter a code':'输入代码','Apply':'应用','Code not recognized.':'无法识别此代码。',
+    'Graphic effects are on for this visit.':'本次游玩已开启血腥效果。','Turn off graphic effects':'关闭血腥效果',
     'Zoom out':'缩小','Zoom in':'放大','Field report':'查看结果','Fire':'发射','Drag to aim · Tap to shoot · Hold Fire to repeat':'拖动瞄准 · 轻点画面射击 · 按住「发射」连发','Drag to aim · Tap to shoot':'拖动瞄准 · 轻点画面射击','Drag to look · Zoom to tag':'拖动环顾 · 放大瞄准',
     'Drag to aim · Click to fire':'拖动瞄准 · 单击发射','Drag to aim · Click or hold Space to fire':'拖动瞄准 · 单击发射或按住空格连发','Click once to fire.':'单击发射一次。','Click once or hold Space for continuous fire.':'单击发射一次，按住空格键可连发。',
     'Not a target':'这不是目标','A townsperson ducked out of the way. Aim at robots only.':'居民闪开了。请只瞄准机器人。',

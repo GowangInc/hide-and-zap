@@ -594,12 +594,80 @@ def expansion(browser,url,capture):
     print('Expansion: existing save continued through the reef, dinosaur valley and castle; full tour restarted.')
 
 
+def graphic_option(browser,url,capture):
+    with browser.new_context(viewport={'width':1200,'height':800},reduced_motion='reduce') as context:
+        page=context.new_page()
+        page.set_default_timeout(8000)
+        errors=[]
+        page.on('pageerror',lambda error:errors.append(str(error)))
+        page.goto(url)
+        expect(page.locator('#place')).to_have_text('Pipkin Orchard')
+        rig=Lookout(page,0)
+        saved=page.evaluate('localStorage.getItem("hide-and-zap-v1")')
+        point=[7.29,1.24,2.27]
+        def shoot():
+            click(page,'Zoom in')
+            gesture(page,0,0)
+        def enable():
+            menu(page,'More options')
+            page.get_by_label('Enter a code').fill('gore')
+            page.get_by_label('Enter a code').press('Enter')
+            expect(page.get_by_role('dialog')).to_contain_text('Graphic effects are on for this visit.')
+            click(page,'Close')
+        menu(page,'More options')
+        page.get_by_label('Enter a code').fill('wrong')
+        click(page,'Apply')
+        expect(page.get_by_role('status').filter(has_text='Code not recognized.')).to_be_visible()
+        click(page,'Close')
+        rig.aim(point)
+        shoot()
+        expect(page.locator('#warning')).to_be_visible()
+        click(page,'Zoom out')
+        page.reload()
+        rig=Lookout(page,0)
+        enable()
+        rig.aim([7.84,.01,2.27])
+        shoot()
+        expect(page.locator('#burst')).not_to_have_class('visitor-down')
+        expect(page.locator('#warning')).to_be_hidden()
+        click(page,'Zoom out')
+        rig.aim(point)
+        shoot()
+        expect(page.locator('#burst')).to_have_class('visitor-down')
+        expect(page.locator('#warning')).to_be_hidden()
+        expect(page.locator('#count')).to_have_text('0 / 4')
+        assert page.evaluate('localStorage.getItem("hide-and-zap-v1")')==saved
+        click(page,'Zoom out')
+        rig.aim([7.3,.36,2.27])
+        click(page,'Zoom in')
+        capture(page,'graphic-mode-impact')
+        gesture(page,0,0)
+        expect(page.locator('#burst')).not_to_have_class('visitor-down')
+        click(page,'Zoom out')
+        menu(page,'More options')
+        click(page,'Turn off graphic effects')
+        click(page,'Close')
+        rig.aim(point)
+        shoot()
+        expect(page.locator('#warning')).to_be_visible()
+        click(page,'Zoom out')
+        enable()
+        page.reload()
+        rig=Lookout(page,0)
+        rig.aim(point)
+        shoot()
+        expect(page.locator('#warning')).to_be_visible()
+        assert not errors,errors
+    print('Extra setting: bad code rejected; only opted-in direct hits knock villagers down; turning off or reloading restores standard play.')
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--screenshots',type=Path)
     parser.add_argument('--mobile-only',action='store_true')
     parser.add_argument('--wagon-only',action='store_true')
     parser.add_argument('--expansion-only',action='store_true')
+    parser.add_argument('--extra-options-only',action='store_true')
     args=parser.parse_args()
     def capture(page,name):
         if args.screenshots:
@@ -619,6 +687,9 @@ def main():
                     return
                 if args.expansion_only:
                     expansion(browser,url,capture)
+                    return
+                if args.extra_options_only:
+                    graphic_option(browser,url,capture)
                     return
                 if not args.mobile_only:
                     desktop(browser,url,capture)

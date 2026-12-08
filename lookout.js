@@ -187,7 +187,7 @@ const makeLookout = (canvas, onFailure) => {
     let batches=new Map();
     const transform=new T.Matrix4(), obj=new T.Object3D(), current=new T.Matrix4();
     const up=new T.Vector3(0,1,0), dir=new T.Vector3();
-    let parent=root, fragmentGroup=null, onTag=null, robotId=null;
+    let parent=root, fragmentGroup=null, reaction=null, robotId=null;
     function part(shape,color,x,y,z,w,h,d,opts={}) {
       const geom=opts.effect==='fruit'&&shape==='ball'?geo.fruit:typeof shape==='string'?geo[shape]:shape;
       const style=opts.style??'solid';
@@ -220,19 +220,22 @@ const makeLookout = (canvas, onFailure) => {
     }
     function motion(x,y,z,yaw,step,build,kind) {
       const prev=transform.clone(), fixed=batches, pivot=new T.Group(), actor=new T.Group();
-      const outer=parent, outerTag=onTag, outerGroup=fragmentGroup;
+      const outer=parent, outerReaction=reaction, outerGroup=fragmentGroup;
       pivot.matrixAutoUpdate=false;
       pivot.matrix.multiplyMatrices(prev,new T.Matrix4().makeRotationY(yaw).setPosition(x,y,z));
       pivot.add(actor);parent.add(pivot);
       parent=actor;
-      let tagged=-Infinity;
-      const tick=t=>step(actor,t,t-tagged);
-      if(kind) onTag=t=>{tagged=t;tick(t);return kind;};
+      const tag=kind?{kind,actor,at:-Infinity,down:null}:null;
+      const tick=t=>{
+        if(tag?.down) fallVisitor(tag,t);
+        else step(actor,t,t-(tag?.at??-Infinity));
+      };
+      if(tag){tag.tick=tick;reaction=tag;}
       fragmentGroup=null;
       motions.push(tick);
       batches=new Map();transform.identity();build();
-      batchInto(actor,batches,robotId?{robot:robotId}:onTag?{onTag}:undefined);
-      parent=outer;onTag=outerTag;fragmentGroup=outerGroup;
+      batchInto(actor,batches,robotId?{robot:robotId}:reaction?{reaction}:undefined);
+      parent=outer;reaction=outerReaction;fragmentGroup=outerGroup;
       batches=fixed;transform.copy(prev);
     }
     function particles(kind,color,x,y,z,width,height,depth,count,seed) {
@@ -361,6 +364,72 @@ const makeLookout = (canvas, onFailure) => {
     flight=reduced.matches?null:clock;
     fragments(reduced.matches?.21:.025);
   }
+  let bloodFX=null, bloodAt=null;
+  const downed=[];
+  function fallVisitor(tag,t){
+    const {actor,at,down:{x,y,z,yaw,stain}}=tag;
+    const age=reduced.matches?1.2:Math.max(0,t-at);
+    const drop=Math.min(age/.52,1)**1.8;
+    actor.position.set(x-.35*Math.sin(yaw)*drop,y+(.22-y)*drop,z-.35*Math.cos(yaw)*drop);
+    actor.rotation.set(-1.57*drop,yaw,.10*drop,'YXZ');
+    const wet=.16+.84*Math.min(age/1.2,1);
+    stain.scale.set(.94*wet,.024,.72*wet);
+  }
+  function bloodSpray(age){
+    const {drops,origin,out}=bloodFX;
+    if(age>=.76){bloodAt=null;drops.visible=false;return;}
+    for(let i=0;i<drops.count;i++){
+      const a=i*2.39996,spread=.65+(i%9)*.22,s=(.039+(i%5)*.021)*(1-age/.81);
+      const rise=age*(.94+(i%7)*.19)-age*age*4.8;
+      piece.position.set(origin.x+age*(out.x*1.35+Math.cos(a)*spread),origin.y+rise,origin.z+age*(out.z*1.35+Math.sin(a)*spread));
+      piece.rotation.set(0,a,a+age*3);
+      piece.scale.set(s*.71,s*1.70,s*.71);
+      piece.updateMatrix();drops.setMatrixAt(i,piece.matrix);
+    }
+    drops.instanceMatrix.needsUpdate=true;
+  }
+  function hitVisitor(hit,tag){
+    if(!bloodFX){
+      const wet=new T.MeshStandardMaterial({color:0x961e2a,roughness:.52});
+      const dark=new T.MeshStandardMaterial({color:0x621721,roughness:.70});
+      const drops=new T.InstancedMesh(geo.ball,wet,21);
+      drops.frustumCulled=false;drops.visible=false;scene.add(drops);
+      bloodFX={wet,dark,drops,origin:new T.Vector3(),out:new T.Vector3()};
+    }
+    const {actor}=tag, {wet,dark,drops,origin,out}=bloodFX;
+    const {x,y,z}=actor.position, yaw=actor.rotation.y;
+    const mark=new T.Mesh(geo.pebble,wet);
+    mark.position.copy(hit.point).addScaledVector(ray.ray.direction,-.024);
+    hit.object.worldToLocal(mark.position);
+    mark.scale.set(.205,.17,.073);
+    hit.object.add(mark);mark.lookAt(camera.position);
+    const stain=new T.Mesh(geo.pebble,dark);
+    stain.position.set(x-.78*Math.sin(yaw),.043,z-.78*Math.cos(yaw));
+    stain.rotation.y=yaw+.61;
+    actor.parent.add(stain);
+    tag.down={x,y,z,yaw,mark,stain};
+    downed.push(tag);
+    if(!reduced.matches){
+      origin.copy(hit.point);out.copy(ray.ray.direction).negate();
+      bloodAt=clock;drops.visible=true;bloodSpray(.025);
+    }
+    renderer.shadowMap.needsUpdate=true;
+  }
+  function clearBlood(){
+    bloodAt=null;
+    if(bloodFX) bloodFX.drops.visible=false;
+  }
+  function clearGraphicEffects(){
+    clearBlood();
+    for(const tag of downed){
+      tag.down.mark.removeFromParent();
+      tag.down.stain.removeFromParent();
+      tag.down=null;tag.at=-Infinity;tag.tick(clock);
+    }
+    downed.length=0;
+    renderer.shadowMap.needsUpdate=true;
+    render();
+  }
   function erase(mesh,index) {
     (mesh.userData.removed??=new Set()).add(index);
     mesh.setMatrixAt(index,collapsed);mesh.instanceMatrix.needsUpdate=true;
@@ -450,6 +519,7 @@ const makeLookout = (canvas, onFailure) => {
         animateParts();
         chunk.gravity?.step(Math.min(elapsed,75)/1000);
         if(flight!==null) fragments(clock-flight);
+        if(bloodAt!==null) bloodSpray(clock-bloodAt);
         if(chunk.water) materials.get('water').bumpMap.offset.set(clock*.031%1,clock*.054%1);
       }
       dirty=false;last=now;
@@ -459,7 +529,14 @@ const makeLookout = (canvas, onFailure) => {
     }
     if(active) schedule();
   }
-  function wake() {if(chase&&(document.hidden||reduced.matches))endChase();if(reduced.matches)chunk?.gravity?.step(5);renderer.shadowMap.needsUpdate=true;last=0;render();}
+  function wake() {
+    if(chase&&(document.hidden||reduced.matches))endChase();
+    if(reduced.matches){
+      chunk?.gravity?.step(5);clearBlood();
+      for(const tag of downed) tag.tick(clock);
+    }
+    renderer.shadowMap.needsUpdate=true;last=0;render();
+  }
   document.addEventListener('visibilitychange',wake);
   reduced.addEventListener('change',wake);
   function orient() {
@@ -468,6 +545,7 @@ const makeLookout = (canvas, onFailure) => {
   function place(next,found) {
     if (chunk) {scene.remove(chunk.root);chunk.dispose();}
     flight=null;debris.visible=false;
+    clearBlood();downed.length=0;
     level=next;
     camera.position.fromArray(level.eye);sky.position.copy(camera.position);
     yaw=level.yaw??0;pitch=level.pitch;
@@ -514,7 +592,7 @@ const makeLookout = (canvas, onFailure) => {
     ray.intersectObjects(chunk.solid,false,hits);
     for (const hit of hits) {
       const {object,instanceId}=hit, data=object.userData;
-      if (data.robot&&!chunk.robots.get(data.robot).visible || data.removed?.has(instanceId)) continue;
+      if (data.robot&&!chunk.robots.get(data.robot).visible || data.reaction?.down || data.removed?.has(instanceId)) continue;
       return hit;
     }
   }
@@ -547,10 +625,10 @@ const makeLookout = (canvas, onFailure) => {
     gravity.remove(owner.body);
     if(reduced.matches)gravity.step(5);
   }
-  function shoot(onFinalImpact,onBurst){
+  function shoot(onFinalImpact,onBurst,graphicMode=false){
     const hit=nearestImpact();
     if(!hit)return {kind:'miss'};
-    const {object,instanceId}=hit, {robot,onTag,style,breakable,groups,effect}=object.userData;
+    const {object,instanceId}=hit, {robot,reaction,style,breakable,groups,effect}=object.userData;
     if(robot){
       const target=chunk.robots.get(robot);
       loseSupport(target.userData);
@@ -562,7 +640,13 @@ const makeLookout = (canvas, onFailure) => {
       }else {target.visible=false;renderer.shadowMap.needsUpdate=true;}
       render();return {kind:'robot',id:robot,tracking:!!chase};
     }
-    if(onTag){const kind=onTag(clock);chunk.root.updateMatrixWorld(true);render();return {kind};}
+    if(reaction){
+      reaction.at=clock;
+      const knockOut=graphicMode&&reaction.kind==='visitor';
+      if(knockOut) hitVisitor(hit,reaction);
+      reaction.tick(clock);chunk.root.updateMatrixWorld(true);render();
+      return {kind:knockOut?'visitor-down':reaction.kind};
+    }
     const group=groups?.[instanceId];
     if(effect==='resonate')return {kind:'chime'}; // Bolted hardware rings without leaving its mounting.
     if(effect&&effect!=='fruit'){
@@ -581,5 +665,5 @@ const makeLookout = (canvas, onFailure) => {
   }
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;endChase();onFailure(true);});
   canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;onFailure(false);render();});
-  return {place,resize,pan,magnify,shoot,translateSigns};
+  return {place,resize,pan,magnify,shoot,translateSigns,clearGraphicEffects};
 };

@@ -31,6 +31,7 @@ const makeZapAudio=ctx=>{
       case 'earth':case 'stone':case 'protected':{const hard=kind!=='earth';grain(h,.11,hard?2050:530,hard?1160:190,.22);note(h,.077,hard?300:116,hard?185:48,.13,'triangle');break;}
       case 'bird':note(h,.105,1240,1740,.084);note(h+.125,.14,1660,1090,.068);break;
       case 'visitor':grain(h,.13,980,540,.13);note(h,.12,380,510,.082,'triangle');note(h+.12,.16,485,273,.062);break;
+      case 'visitor-down':grain(h,.16,1480,325,.23);note(h,.21,149,48,.26,'triangle');grain(h+.19,.17,460,125,.14);break;
       case 'reaction':note(h,.14,320,194,.13,'triangle');grain(h,.11,1120,670,.13);break;
     }
   };

@@ -41,6 +41,7 @@
   languageLabels();
   let zoomed=false, drag=null, trigger=null, fireTimer, hintIndex=-1, sound, soundEffects;
   let stopMusic,interacted=false;
+  let graphicMode=false;
   let feedbackTimer, warningTimer, resultTimer, clearBonus=0;
   const renderError = (failed,copy='The 3D view was interrupted. Reload the page to try again.') => {
     $('render-error').textContent=tr(copy);
@@ -224,13 +225,19 @@
       <button type="button" data-menu="language" lang="${chinese()?'en':'zh-Hans'}">${chinese()?'English':'简体中文'}</button>
       <button type="button" data-menu="install">${icon('install')} ${tr('Install game')}</button>
       ${useFullscreen?`<button type="button" data-menu="screen">${tr(document.fullscreenElement?'Exit full screen':'Full screen')}</button>`:''}
-      </div>`);
+      </div><div class="menu-footer"><button type="button" data-menu="more" aria-label="${tr('More options')}" title="${tr('More options')}">…</button></div>`);
+  }
+  function moreOptions() {
+    open(tr('More options'),tr('Settings'),graphicMode
+      ? `<p class="panel-intro">${tr('Graphic effects are on for this visit.')}</p><div class="panel-actions"><button type="button" class="plain" data-menu="standard">${tr('Turn off graphic effects')}</button></div>`
+      : `<form id="option-code"><label for="option-entry">${tr('Enter a code')}</label><input id="option-entry" name="code" type="text" required maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="option-status"><p id="option-status" role="status" hidden></p><div class="panel-actions"><button class="action" type="submit">${tr('Apply')}</button></div></form>`);
+    panel.querySelector('input,button').focus();
   }
   function message(kind,text='') {
     const burst=$('burst'), toast=$('toast');
     burst.className='';
     void burst.offsetWidth; // Restart the burst on consecutive shots.
-    burst.className=kind==='robot'?'hit':'miss';
+    burst.className=kind==='robot'?'hit':kind==='visitor-down'?'visitor-down':'miss';
     if(kind==='visitor'){
       warning.hidden=false;
       clearTimeout(warningTimer);
@@ -246,7 +253,7 @@
   function zap() {
     if (!zoomed || dialog.open || isDone() || scope.disabled) return;
     const lastTarget=found().length+1===level().robots.length;
-    const {kind,id,sound,tracking}=lookout.shoot(lastTarget?finishTracking:null,finalImpactSound);
+    const {kind,id,sound,tracking}=lookout.shoot(lastTarget?finishTracking:null,finalImpactSound,graphicMode);
     playSound(tracking?'miss':sound??kind);
     if (kind!=='robot') { message(kind); return; }
     const hit=level().robots.find(robot=>robot.id===id);
@@ -366,6 +373,22 @@
   $('menu').addEventListener('click',menu);
   $('notes').addEventListener('click',notes);
   $('close').addEventListener('click',()=>dialog.close());
+  panel.addEventListener('submit',e=>{
+    if(e.target.id!=='option-code') return;
+    e.preventDefault();
+    const input=e.target.elements.code;
+    if(input.value.trim().toLowerCase()!=='gore'){
+      const status=$('option-status');
+      status.textContent=tr('Code not recognized.');
+      status.hidden=false;
+      input.setAttribute('aria-invalid','true');
+      input.select();
+      return;
+    }
+    graphicMode=true;
+    warning.hidden=true;
+    moreOptions();
+  });
   panel.addEventListener('click',async e=>{
     const button=e.target.closest('button');
     if (!button || button.disabled) return;
@@ -373,6 +396,15 @@
     if (section==='route') route();
     else if (section==='blasters') blasters();
     else if (section==='install') installHelp();
+    else if(section==='more') moreOptions();
+    else if(section==='standard'){
+      graphicMode=false;
+      lookout.clearGraphicEffects();
+      const burst=$('burst');
+      if(burst.className==='visitor-down') burst.className='';
+      menu();
+      panel.querySelector('[data-menu="more"]').focus();
+    }
     else if(section==='language'){
       state.lang=chinese()?'en':'zh-Hans';
       languageLabels();$('place').textContent=tr(level().name);$('toast').hidden=true;
