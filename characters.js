@@ -25,11 +25,15 @@ const CHARACTERS = (() => {
         b.part('blade',a,s*.18,1.13,0,.23,.34,.13,{rz:-s*.55});
       }
     }},
-    cairn:{name:'Crawler',tell:'Low slate shell on four angled legs',y:.48,z:.30,palette:['#77737c','#aa906b'],body(b,c,a){
+    cairn:{name:'Crawler',tell:'Low slate shell on four angled legs',y:.48,z:.30,palette:['#77737c','#aa906b'],body(b,c,a,moving){
       b.part('bevel',c,0,.38,-.03,.69,.42,.54,metal);
       for(const s of [-1,1])for(const z of [-.16,.15]){
-        beam(b,c,[s*.25,.32,z],[s*.43,.29,z],.11);beam(b,ink,[s*.43,.29,z],[s*.50,.05,z+.07],.095);
-        ball(b,a,s*.46,.20,z,.10,.10,.12);
+        const leg=()=>{
+          beam(b,c,[0,0,0],[s*.18,-.03,0],.11);beam(b,ink,[s*.18,-.03,0],[s*.25,-.27,.07],.095);
+          ball(b,a,s*.21,-.12,0,.10,.10,.12);
+        };
+        if(moving)b.motion(s*.25,.32,z,0,(joint,t)=>{joint.rotation.y=s*Math.sign(z)*.42*Math.sin(t*12);},leg);
+        else b.fixture(s*.25,.32,z,0,leg);
       }
       for(const s of [-1,1]) box(b,a,s*.20,.58,-.05,.076,.022,.24);
     }},
@@ -39,9 +43,14 @@ const CHARACTERS = (() => {
       b.part('ring',c,0,1.02,0,.24,.26,.31,metal);
       box(b,a,0,.39,.243,.27,.08,.036);
     }},
-    coil:{name:'Unicycle',tell:'Oversized wheel with a brass viewfinder',y:.72,z:.31,palette:['#8c795c','#ad9469'],body(b,c,a){
-      disc(b,ink,0,.29,0,.55,.31,.55);disc(b,c,0,.29,.171,.39,.09,.39);
-      b.part('ring',a,0,.29,.22,.35,.35,.25,metal);
+    coil:{name:'Unicycle',tell:'Oversized wheel with a brass viewfinder',y:.72,z:.31,palette:['#8c795c','#ad9469'],body(b,c,a,moving){
+      const wheel=()=>{
+        disc(b,ink,0,0,0,.55,.31,.55);disc(b,c,0,0,.171,.39,.09,.39);
+        b.part('ring',a,0,0,.22,.35,.35,.25,metal);
+        for(let i=0;i<3;i++)box(b,ivory,0,0,.228,.026,.30,.025,{rz:i*Math.PI/3,style:'metal'});
+      };
+      if(moving)b.motion(0,.29,0,0,(wheel,t)=>{wheel.rotation.z=-2.9*Math.sin(t*1.75);},wheel);
+      else b.fixture(0,.29,0,0,wheel);
       b.part('bevel',c,0,.71,.02,.53,.42,.52,metal);
       for(const s of [-1,1])disc(b,ink,s*.25,.70,.03,.19,.16,.19);
     }},
@@ -63,6 +72,44 @@ const CHARACTERS = (() => {
       b.part('bevel',c,0,.82,0,.65,.42,.41,metal);
       disc(b,a,-.25,.84,.159,.20,.11,.20);disc(b,a,.25,.84,.159,.20,.11,.20);
       beam(b,c,[.18,1,-.05],[.25,1.11,-.05],.063);
+    }},
+    nautilus:{name:'Nautilus',tell:'Spiral shell and two bright fins',y:.57,z:.46,palette:['#c68465','#edd5a7'],body(b,c,a){
+      ball(b,c,0,.53,-.07,.86,.79,.73);
+      for(let i=0;i<25;i++){
+        const angle=i*.32,r=.034+i*.012;
+        ball(b,a,Math.cos(angle)*r,.55+Math.sin(angle)*r,.295-i*.003,.052,.052,.037);
+      }
+      for(const s of [-1,1])b.motion(s*.32,.40,.04,0,(fin,t)=>{fin.rotation.z=s*(.38+Math.sin(t*5)*.5);},()=>{
+        b.part('blade',a,s*.14,-.075,-.04,.22,.43,.10,{rz:s*1.23});
+      });
+      ball(b,c,0,.54,.325,.49,.39,.32);
+    }},
+    raptor:{name:'Raptor',tell:'Long striped tail and spring-jointed legs',y:1.03,z:.48,palette:['#8b9251','#d5ba66'],body(b,c,a){
+      ball(b,c,0,.63,-.08,.55,.57,.80);
+      beam(b,c,[0,.67,.13],[0,.97,.32],.24);
+      b.part('bevel',c,0,1.04,.36,.44,.28,.41,metal);
+      b.motion(0,.66,-.39,0,(tail,t)=>{tail.rotation.y=Math.sin(t*5)*.43;},()=>{
+        beam(b,c,[0,0,0],[0,.13,-.60],.24);
+        beam(b,a,[0,.13,-.55],[0,.27,-.93],.13);
+        for(let i=0;i<3;i++)box(b,a,0,.04+i*.048,-.19-i*.16,.21-i*.027,.13,.064);
+      });
+      for(const s of [-1,1])b.motion(s*.18,.61,0,0,(leg,t)=>{leg.rotation.x=s*Math.sin(t*7.6)*.38;},()=>{
+        beam(b,c,[0,0,0],[0,-.30,-.12],.17);
+        beam(b,ink,[0,-.30,-.12],[0,-.52,.047],.095);
+        box(b,a,0,-.555,.11,.18,.10,.27);
+      });
+    }},
+    ballerina:{name:'Ballerina',tell:'Petal skirt and a brass crown',y:1.07,z:.21,palette:['#a96f9e','#e5b96c'],body(b,c,a){
+      b.part('cone',c,0,.46,0,.81,.60,.81,metal);
+      b.part('ring',a,0,.24,0,.74,.74,.11,{rx:Math.PI/2,style:'metal'});
+      for(let i=0;i<8;i++){
+        const q=i*Math.PI/4;
+        b.part('blade',i%2?c:a,Math.sin(q)*.31,.36,Math.cos(q)*.31,.22,.42,.09,{ry:q,rx:.63});
+      }
+      ball(b,c,0,1.04,0,.45,.42,.41);
+      for(const s of [-1,1])beam(b,a,[s*.13,.73,0],[s*.41,.91,.06],.071);
+      for(const x of [-.13,0,.13]) b.part('cone',a,x,1.29,0,.11,.20,.11,metal);
+      box(b,ink,0,.10,0,.15,.20,.16);
     }},
     porter:{name:'Clockwork porter',tell:'Peaked cap, lens visor and a brass winding key on one shoulder',y:1.70,z:.20,palette:['#577f82','#d7ad6d'],body(b,coat,brass){
       for(const s of [-1,1]){
@@ -98,13 +145,38 @@ const CHARACTERS = (() => {
       actor.rotation.y=heading*Math.min(1,t/.7)+Math.PI*((back?1:0)+turn*turn*(3-2*turn));
     },()=>robot(b,r));
   }
-  function robot(b,r){
+  // Local movement stays near the hiding-place clue and off the edges of raised props.
+  const gaits={
+    crate:[.39,2.3,.05,'march'],spigot:[.61,2.9,.10,'hop'],planter:[.29,1.5,.05,'shuffle'],
+    cairn:[.56,2.2,.035,'scuttle'],lantern:[.38,1.6,.19,'float'],coil:[.70,1.75,.02,'roll'],
+    buoy:[.53,1.32,.30,'float'],vessel:[.49,1.53,.08,'glide'],gauge:[.42,2.35,.055,'march'],
+    nautilus:[1.35,1.05,.37,'float'],raptor:[1.07,1.75,.12,'hop'],ballerina:[.84,1.65,.06,'twirl'],
+  };
+  function robot(b,r,moving=false){
+    if(!moving){model(b,r);return;}
+    const [distance,speed,lift,kind]=gaits[r.type], phase=(r.x+r.z)*.91;
+    b.motion(0,0,0,0,(actor,t)=>{
+      const a=t*speed,k=Math.sin(a),step=Math.abs(Math.sin(a*(kind==='scuttle'?5:2)));
+      const stride=kind==='scuttle'?k*.82+Math.sin(a*4)*.18:k;
+      actor.position.set(distance*stride,lift*(kind==='float'?(1-Math.cos(a*1.6))*.5:step),distance*.32*(Math.cos(a+phase)-Math.cos(phase)));
+      actor.rotation.z=-k*(kind==='roll'?.24:kind==='shuffle'?.17:.08);
+      actor.rotation.y=kind==='twirl'?Math.PI*(1-Math.cos(a)):.43*k;
+    },()=>model(b,r,true));
+  }
+  function model(b,r,moving=false){
     const {body,y,z,palette}=looks[r.type], [paint,accent]=palette;
-    body(b,r.color??paint,accent);
-    if(!['porter','cairn','buoy','coil','gauge'].includes(r.type)){
+    body(b,r.color??paint,accent,moving);
+    if(!['porter','cairn','buoy','coil','gauge','nautilus','raptor','ballerina'].includes(r.type)){
       for(const s of [-1,1]){
-        beam(b,ink,[s*.14,.39,0],[s*.22,.11,.007],.089);
-        box(b,paint,s*.22,.075,.078,.18,.15,.29);
+        const leg=()=>{
+          beam(b,ink,[s*.14,.39,0],[s*.22,.11,.007],.089);
+          box(b,paint,s*.22,.075,.078,.18,.15,.29);
+        };
+        if(moving){
+          const pace=r.type==='spigot'?11:r.type==='planter'?4.8:r.type==='crate'?7.2:5.7;
+          b.motion(s*.14,.39,0,0,(joint,t)=>{joint.rotation.x=s*Math.sin(t*pace)*.42;},
+            ()=>b.fixture(-s*.14,-.39,0,0,leg));
+        }else leg();
       }
     }
     for(const side of [-1,1]) {
@@ -137,30 +209,54 @@ const CHARACTERS = (() => {
     'Wrenwood Crossing': [[-8.9,-1.6,-3.8,.8],[3.3,1,7.8,-1.6],[-2.08,-11.65,-2.08,-14],[13.8,1.1,16,-1.2]],
     'Frostlight Depot': [[-5.1,2.2,-4.45,-1.1],[5.5,2.0,6.85,-1.9],[-13.8,-7.9,-8.2,-7.9,.23],[3.9,-8.2,9.9,-8.2,.23]],
     'Firefly Conservatory': [[-7,1.3,-3.6,.9],[.4,1.6,1.0,-4.6],[7.4,.9,13.9,1.8],[-3.25,-13,3,-13]],
+    'Pearlglass Reef': [[-7.3,2.5,-4.2,2.2],[4.5,-.9,7,-.6],[11.1,-10.2,14.3,-9.8]],
+    'Fernback Valley': [[-5.7,2.1,-1.8,1.6],[5.2,.8,9.4,1.5],[-14.5,-10.8,-10.6,-10.1]],
+    'Rosecrown Court': [[-7.3,1.6,-4,2.6],[4.8,2.3,8.7,1.2],[-4,-10.5,-1.2,-10.1],[12.2,-7.2,14,-9.1]],
   };
   const wardrobes=[['#8d4d51','#d6b376','#ac775a','#392e2d'],['#517c79','#edc598','#e1ac89','#584337'],['#b27850','#496f76','#7e4e39','#302b31'],['#6c617f','#c0b9ac','#b87c59','#583e34'],['#67764c','#d89168','#d89d72','#4f362e']];
   const districts=Object.keys(people);
   const coatStyle={style:'cloth'}, plain={};
+  // Each surveyed strip stays on one walkable surface. Pick a new point and dwell time at every stop.
+  function wander(dx,dz,pace,phase,width){
+    const length=Math.hypot(dx,dz),nx=dz/length,nz=-dx/length;
+    const start=Math.min(.94,phase*pace/length);
+    const goal=Math.random()<.74?1:0;
+    let x=dx*start,z=dz*start,fromX=x,fromZ=z,toX=dx*goal,toZ=dz*goal,at=0,arrive=Math.abs(goal-start)*length/pace;
+    let yaw=Math.atan2(dx,dz),heading=yaw+(goal?0:Math.PI),last=0,depart=arrive+.6+Math.random()*1.3,distance=phase*pace;
+    return (actor,t,flinch,dodge)=>{
+      if(t>=depart){
+        fromX=x=toX;fromZ=z=toZ;
+        const u=Math.random(),offset=(Math.random()-.5)*width;
+        toX=dx*u+nx*offset;toZ=dz*u+nz*offset;
+        const step=Math.hypot(toX-x,toZ-z);
+        heading=Math.atan2(toX-x,toZ-z);
+        at=t;arrive=t+step/pace;depart=arrive+.35+Math.random()*2.1;
+      }
+      const walk=+(t<arrive),u=walk?(t-at)/(arrive-at):1;
+      const X=fromX+(toX-fromX)*u,Z=fromZ+(toZ-fromZ)*u;
+      distance+=Math.hypot(X-x,Z-z);x=X;z=Z;
+      const turn=heading-yaw;
+      yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*Math.min(1,(t-last)*5);
+      last=t;
+      const gait=distance*8.5;
+      actor.rotation.set(flinch*.45,yaw,0);
+      actor.position.set(x+Math.cos(yaw)*dodge,Math.abs(Math.sin(gait))*.031*walk-flinch*.32,z-Math.sin(yaw)*dodge);
+      return gait;
+    };
+  }
   function visitors(b,name){
     const district=districts.indexOf(name);
     people[name].forEach(([x,z,X,Z,y=0],i)=>{
       const [coat,cloth,skin,hair]=wardrobes[(i+district)%wardrobes.length];
-      const apron=[0,2,4,7,11].includes(district)&&i%2===0, wet=district===8, cold=district===10;
-      const phase=i*1.87+.54, length=Math.hypot(X-x,Z-z), yaw=Math.atan2(X-x,Z-z);
-      const pace=.72+(i%3)*.12, stride=length/pace, period=2*stride+2.8;
-      let gait=phase*5, walk=0, flinch=0;
+      const apron=[0,2,4,7,11].includes(district)&&i%2===0, wet=district===8, cold=district===10, diver=name==='Pearlglass Reef';
+      const roam=wander(X-x,Z-z,.72+(i%3)*.12,i*1.87+.54, name==='Wrenwood Crossing'&&i===2?.26:y||wet?.54:.85);
+      let gait=0, walk=0, flinch=0;
       b.motion(x,y,z,0,(actor,t,age)=>{
-        const s=(t+phase)%period, reverse=s>stride+1.4;
-        const leg=reverse?s-stride-1.4:s;
-        const u=Math.min(leg/stride,1), q=reverse?1-u:u;
         flinch=Math.max(0,1-age/1.6);
         const dodge=flinch*Math.min(1,.58+age*5)*(i%2?-.64:.64);
-        walk=leg<stride?1:0;
-        gait=(t+phase)*pace*8.5;
-        const turn=Math.min(1,Math.max(0,(leg-stride)/1.4));
-        actor.rotation.y=yaw+(reverse?Math.PI:0)+Math.PI*turn*turn*(3-2*turn);
-        actor.position.set((X-x)*q+Math.cos(yaw)*dodge,Math.abs(Math.sin(gait))*.031*walk-flinch*.32,(Z-z)*q-Math.sin(yaw)*dodge);
-        actor.rotation.x=flinch*.45;
+        const next=roam(actor,t,flinch,dodge);
+        walk=+(Math.abs(next-gait)>1e-7);
+        gait=next;
       },()=>{
         b.part('jacket',coat,0,1.14,0,.66,.56,.42,coatStyle);
         b.part('peg',skin,0,1.405,0,.19,.18,.19,plain);
@@ -184,7 +280,12 @@ const CHARACTERS = (() => {
         ball(b,'#966d60',0,1.51,.190,.10,.025,.024,plain);
         ball(b,hair,0,1.73,-.008,.41,.26,.39,plain);
         ball(b,skin,0,1.57,.187,.116,.103,.101,plain);
-        if(i%2===0 || cold || wet){
+        if(diver){
+          ball(b,'#a3805a',0,1.64,.004,.62,.67,.57);
+          disc(b,'#cfb475',0,1.62,.244,.37,.13,.37);
+          disc(b,'#466f7c',0,1.62,.323,.29,.029,.29);
+          for(const s of [-1,1])b.part('drum','#c3a477',s*.15,1.20,-.25,.23,.69,.24,metal);
+        }else if(i%2===0 || cold || wet){
           b.part('peg',cloth,0,1.75,.021,wet?.62:.49,.055,wet?.61:.49,coatStyle);
           b.part('jacket',coat,0,1.82,-.01,.36,.22,.36,coatStyle);
           if(cold) ball(b,cloth,0,1.947,-.012,.12,.12,.12,coatStyle);

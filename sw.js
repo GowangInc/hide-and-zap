@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = `hide-zap:${scope}:`;
-const cacheName = `${prefix}25:BUILD_REVISION`;
+const cacheName = `${prefix}26:BUILD_REVISION`;
 const entry = scope;
 const files = [entry,...['game.css','three.js','surfaces.js','characters.js','setpieces.js','scenes.js','districts.js','gravity.js','lookout.js','sound.js','zh.js','game.js','manifest.json','icon.svg','icon-180.png','icon-192.png','icon-512.png'].map(file=>new URL(file,scope).href)];
 

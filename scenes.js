@@ -85,7 +85,26 @@ const SCENES = (() => {
     disk(b,'#b9ad87',0,.45,.183,.39,.033,.39,{rx:PI/2});
     b.beam('#505761',[0,.43,.209],[.11,.57,.21],.033);
   }
-  const props={crate,spigot,planter,cairn,lantern,coil,buoy,vessel,gauge};
+  const props={crate,spigot,planter,cairn,lantern,coil,buoy,vessel,gauge,
+    nautilus(b,c='#cfaa8d'){
+      b.part('ball',c,0,.38,0,.85,.66,.72);
+      for(let i=0;i<20;i++){
+        const q=i*.40,r=.038+i*.013;
+        b.part('ball','#e6c6a2',r*Math.cos(q),.40+r*Math.sin(q),.345-i*.006,.057,.057,.045);
+      }
+    },
+    raptor(b,c='#a7986b'){
+      rock(b,0,0,0,.78,.45,.58,c);
+      b.part('pebble','#d0bd91',.12,.38,.07,.50,.33,.34);
+      tube(b,'#d0bd91',[-.24,.29,-.17],[.24,.37,.23],.12);
+    },
+    ballerina(b,c='#be899d'){
+      disk(b,'#9e7259',0,.16,0,.66,.32,.60,shades.wood);
+      disk(b,'#dab376',0,.32,0,.71,.051,.65,shades.metal);
+      b.part('pot',c,0,.60,0,.57,.55,.57,shades.metal);
+      b.part('ball','#e7b97f',0,.85,0,.21,.18,.21,shades.metal);
+    },
+  };
   // Four delivery stops per district, on walkable surfaces (including raised piers/decks).
   // One holds the clockwork porter; the others take loose parcels and shop goods.
   const stops={
@@ -103,10 +122,10 @@ const SCENES = (() => {
     'Firefly Conservatory':[[-12.5,0,-1.1],[-3.7,0,-.8],[4.8,0,-1.7],[13,0,-1.1]],
   };
   const goods=['crate','lantern','spigot','vessel','planter','coil'];
-  function make(config,cast,build,alternates) {
+  function make(config,cast,build,alternates,authoredSockets) {
     const scale=CHARACTERS.robotScale;
     const quay=config.name==='Lantern Quay', deck=config.name==='Rainwick Rooftops'?1.46:quay?.05:0;
-    const [near,far]=DISTRICT_SETS.plots[config.name];
+    const [near,far]=DISTRICT_SETS.plots[config.name]??[];
     function extraSocket(i,back){
       if(i<2){
         const [x,y,z]=back?far:near;
@@ -115,31 +134,35 @@ const SCENES = (() => {
       const s=back?1:-1;
       return [s*(2.7+2.59*i),deck,1.6+(i%3)*1.32+(back?.65:0),back?'Search the loose objects on your right.':'Search the loose objects on your left.'];
     }
-    const pairs=cast.map(([id,name,type,x,y,z,clue,color],i)=>[[x,y,z,clue],alternates[i],extraSocket(i,false),extraSocket(i,true)].map(([x,y,z,clue],side)=>{
+    const pairs=cast.map(([id,name,type,x,y,z,clue,color],i)=>[[x,y,z,clue],alternates[i],...(authoredSockets?.[i]??[extraSocket(i,false),extraSocket(i,true)])].map(([x,y,z,clue],side)=>{
       const heading=Math.atan2(config.eye[0]-x,config.eye[2]-z),yaw=heading+((i+side)%2?.29:-.29);
       const {y:dy,z:dz,name:model,tell:feature}=CHARACTERS.looks[type];
       return {id,name,type,x,y,z,heading,yaw,feature,model,clue,color,aim:[x+Math.sin(yaw)*dz*scale,y+dy*scale,z+Math.cos(yaw)*dz*scale]};
     }));
     const blueprint={...config,robots:pairs.map(pair=>pair[0]),pairs,resolve(layout){
       const robots=pairs.map((pair,i)=>pair[(layout>>i&1)+(layout>=2**30?(layout>>(pairs.length+i)&1)*2:0)]);
-      const roll=random((layout^0x3a29d5)+Math.round(config.eye[1]*1000));
-      const stopsHere=stops[config.name], stop=Math.floor(roll()*stopsHere.length);
-      // Leave the introductory target untouched (including the greenhouse glass tutorial).
-      const porter=1+Math.floor(roll()*(robots.length-1));
-      const cargo=stopsHere.map(([X,y,Z])=>{
-        const x=X+(roll()-.5)*.65,z=Z+(roll()-.5)*.55,side=roll()<.5?-1:1;
-        return {x,y,z,side,angle:(roll()-.5)*.65,first:goods[Math.floor(roll()*goods.length)],second:goods[Math.floor(roll()*goods.length)]};
-      });
-      const {x,y,z}=cargo[stop],yaw=Math.atan2(config.eye[0]-x,config.eye[2]-z);
-      const {name:model,tell:feature,y:dy,z:dz}=CHARACTERS.looks.porter;
-      robots[porter]={...robots[porter],x,y,z,yaw,type:'porter',model,feature,color:roll()<.5?'#758965':'#617e94',
-        clue:x<0?'Check the loose deliveries on the left for a cap and a brass winding key.':'Check the loose deliveries on the right for a cap and a brass winding key.',
-        aim:[x+Math.sin(yaw)*dz*scale,y+dy*scale,z+Math.cos(yaw)*dz*scale]};
+      let cargo=[],stop,porter;
+      if(!authoredSockets){
+        const roll=random((layout^0x3a29d5)+Math.round(config.eye[1]*1000));
+        const stopsHere=stops[config.name];
+        stop=Math.floor(roll()*stopsHere.length);
+        // Leave the introductory target untouched (including the greenhouse glass tutorial).
+        porter=1+Math.floor(roll()*(robots.length-1));
+        cargo=stopsHere.map(([X,y,Z])=>{
+          const x=X+(roll()-.5)*.65,z=Z+(roll()-.5)*.55,side=roll()<.5?-1:1;
+          return {x,y,z,side,angle:(roll()-.5)*.65,first:goods[Math.floor(roll()*goods.length)],second:goods[Math.floor(roll()*goods.length)]};
+        });
+        const {x,y,z}=cargo[stop],yaw=Math.atan2(config.eye[0]-x,config.eye[2]-z);
+        const {name:model,tell:feature,y:dy,z:dz}=CHARACTERS.looks.porter;
+        robots[porter]={...robots[porter],x,y,z,yaw,type:'porter',model,feature,color:roll()<.5?'#758965':'#617e94',
+          clue:x<0?'Check the loose deliveries on the left for a cap and a brass winding key.':'Check the loose deliveries on the right for a cap and a brass winding key.',
+          aim:[x+Math.sin(yaw)*dz*scale,y+dy*scale,z+Math.cos(yaw)*dz*scale]};
+      }
       return {...config,robots,build(b){
         let room=layout>>>8;
         b.nextRoom=()=>room++%8;
         build(b);
-        DISTRICT_SETS.build(b,config.name);
+        if(!authoredSockets) DISTRICT_SETS.build(b,config.name);
         if(quay)p(b,'#957d67',near[0],near[1]-.11,near[2],4.36,.22,2.69,shades.wood);
         CHARACTERS.visitors(b,config.name);
         for(const [i,pair] of pairs.entries()) for(const [slot,r] of pair.entries()) {
@@ -151,7 +174,10 @@ const SCENES = (() => {
             // The specimen case preserves the greenhouse's two-shot introduction here, too.
             if(config.name==='Moonsoil Gardens'&&i===0)b.fixture(r.x,r.y,r.z,r.heading,()=>p(b,'#add1c7',0,.65,.54,1.18,1.35,.04,{style:'glass',breakable:true}));
           }
-          if(robots[i]===r) b.fixture(r.x,r.y,r.z,r.yaw,()=>CHARACTERS.robot(b,r),r.id,scale);
+          if(robots[i]===r){
+            const moving=!!authoredSockets || config.name==='Rainwick Rooftops' || r.y>=-.55&&r.y<=.14;
+            b.fixture(r.x,r.y,r.z,r.yaw,()=>CHARACTERS.robot(b,r,moving),r.id,scale);
+          }
           else if(slot<2||i<2||((layout>>>i)+slot+i)%3===0)decoy(b,r.type,r.x,r.y,r.z,r.heading,r.color);
         }
         cargo.forEach(({x,y,z,side,angle,first,second},i)=>{

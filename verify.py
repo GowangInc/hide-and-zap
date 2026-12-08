@@ -220,7 +220,7 @@ def desktop(browser,url,capture):
     capture(page,'orchard')
     assert page.locator('#stage').bounding_box()=={'x':0,'y':0,'width':1340,'height':930}
     menu(page,'Route')
-    expect(page.get_by_role('button',name='Locked')).to_have_count(11)
+    expect(page.get_by_role('button',name='Locked')).to_have_count(14)
     click(page,'Close')
     menu(page,'Blasters')
     expect(page.get_by_role('button',name='Semi-auto')).to_have_attribute('aria-pressed','true')
@@ -354,7 +354,7 @@ def desktop(browser,url,capture):
         if index+1<len(names):
             page.get_by_role('button',name='Next lookout').click()
     expect(page.get_by_role('dialog')).to_contain_text('Club reunited!')
-    expect(page.get_by_role('dialog')).to_contain_text('all 12 lookouts')
+    expect(page.get_by_role('dialog')).to_contain_text('all 15 lookouts')
     saved='JSON.parse(localStorage.getItem("hide-and-zap-v1"))'
     tour_one=page.evaluate(saved)
     click(page,'Start next tour')
@@ -366,7 +366,7 @@ def desktop(browser,url,capture):
     page.reload()
     menu(page,'Route')
     expect(page.locator('#panel-kicker')).to_contain_text('TOUR 2')
-    expect(page.get_by_role('button',name='Locked')).to_have_count(11)
+    expect(page.get_by_role('button',name='Locked')).to_have_count(14)
     click(page,'Close')
     complete(page,0,lambda *_:None)
     expect(page.get_by_role('dialog')).to_contain_text('Lookout cleared!')
@@ -400,7 +400,7 @@ def desktop(browser,url,capture):
     expect(with_legacy_save.locator('#panel-kicker')).to_have_text('19 TOKENS')
     assert with_legacy_save.evaluate('JSON.parse(localStorage.getItem("hide-and-zap-v1")).layouts[2]')==0
     legacy.close()
-    print('Desktop: twelve lookouts, glass and prop damage, person-only warning, held fire, 3.5× scope and saved tour rollover')
+    print('Desktop: fifteen lookouts, glass and prop damage, person-only warning, held fire, 3.5× scope and saved tour rollover')
 
 
 def mobile(browser,url,capture):
@@ -511,7 +511,7 @@ def mobile(browser,url,capture):
     expect(phone.locator('#place')).to_have_text('皮普金果园')
     click(phone,'菜单')
     click(phone,'关卡路线')
-    expect(phone.get_by_role('button',name='未解锁')).to_have_count(11)
+    expect(phone.get_by_role('button',name='未解锁')).to_have_count(14)
     click(phone,'关闭')
     click(phone,'菜单')
     click(phone,'English')
@@ -520,8 +520,78 @@ def mobile(browser,url,capture):
     expect(phone.locator('#count')).to_have_text('1 / 4')
     tap_button('#scope')
     expect(phone.locator('#stage')).to_have_class('scoped')
+    click(phone,'Zoom out')
+    two_finger_fire(phone,cdp)
     assert not errors,errors
-    print(f'Mobile: {frames} animated frames / 950 ms in portrait emulation; reduced motion, touch, installation and offline')
+    print(f'Mobile: {frames} animated frames / 950 ms; safe taps, simultaneous aim and fire in both orders, install and offline')
+
+
+def two_finger_fire(phone,cdp):
+    gesture(phone,0,280,cdp)  # Aim above the props to observe shots without changing the scene.
+    menu(phone,'Blasters')
+    click(phone,'Automatic')
+    click(phone,'Zoom in')
+    expect(phone.locator('#fire')).to_be_visible()
+    phone.evaluate('''() => {
+      window.shots=0;
+      new MutationObserver(changes=>{shots+=changes.filter(r=>r.oldValue==='').length;})
+        .observe(document.querySelector('#burst'),{attributes:true,attributeFilter:['class'],attributeOldValue:true});
+    }''')
+    box=phone.locator('#fire').bounding_box()
+    proto=cdp.send('Runtime.evaluate',{'expression':'THREE.PerspectiveCamera.prototype'})['result']['objectId']
+    cameras=cdp.send('Runtime.queryObjects',{'prototypeObjectId':proto})['objects']['objectId']
+    def yaw():
+        return cdp.send('Runtime.callFunctionOn',{'objectId':cameras,'returnByValue':True,
+            'functionDeclaration':'function(){return this.find(c=>c.zoom===3.5).rotation.y}'})['result']['value']
+    def touches(kind,*points):
+        cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':list(points)})
+    for fire_first in (True,False):
+        trigger={'id':1 if fire_first else 2,'x':box['x']+box['width']/2,'y':box['y']+box['height']/2}
+        aim={'id':2 if fire_first else 1,'x':100,'y':350}
+        moved={**aim,'x':174}
+        fired=phone.evaluate('shots')
+        touches('touchStart',trigger if fire_first else aim)
+        if fire_first:
+            phone.wait_for_function(f'shots>{fired}')
+        else:
+            touches('touchMove',moved)
+        touches('touchStart',*((trigger,aim) if fire_first else (moved,trigger)))
+        before=yaw()
+        fired=phone.evaluate('shots')
+        # Chromium's synthetic touch list must preserve the contact order.
+        touches('touchMove',*((trigger,moved) if fire_first else ({**aim,'x':220},trigger)))
+        phone.wait_for_function(f'shots>{fired}')
+        assert abs(yaw()-before)>.013, f'Aiming blocked with Fire first={fire_first}'
+        touches('touchEnd' if fire_first else 'touchCancel')
+        stopped=phone.evaluate('shots')
+        phone.wait_for_timeout(390)
+        assert phone.evaluate('shots')==stopped, 'Automatic fire continued after touch ended'
+
+
+def expansion(browser,url,capture):
+    with browser.new_context(viewport={'width':1200,'height':800},reduced_motion='reduce') as context:
+        page=context.new_page()
+        page.add_init_script('''(() => {
+          const key='hide-and-zap-v1';
+          if(!localStorage.getItem(key)){
+            const runs=Array.from({length:12},()=>[]);
+            runs[11]=['r0','r1','r2','r3','r4','r5'];
+            localStorage.setItem(key,JSON.stringify({level:11,runs,tourCleared:Array(12).fill(true)}));
+          }
+        })();''')
+        page.goto(url)
+        click(page,'Field report')
+        names=['Pearlglass Reef','Fernback Valley','Rosecrown Court']
+        for index,name in enumerate(names,12):
+            click(page,'Next lookout')
+            expect(page.locator('#place')).to_have_text(name)
+            expect(page.locator('#render-error')).to_be_hidden()
+            capture(page,name.lower().replace(' ','-'))
+            complete(page,index,capture)
+        expect(page.get_by_role('dialog')).to_contain_text('all 15 lookouts')
+        click(page,'Start next tour')
+        expect(page.locator('#place')).to_have_text('Pipkin Orchard')
+    print('Expansion: existing save continued through the reef, dinosaur valley and castle; full tour restarted.')
 
 
 def main():
@@ -529,6 +599,7 @@ def main():
     parser.add_argument('--screenshots',type=Path)
     parser.add_argument('--mobile-only',action='store_true')
     parser.add_argument('--wagon-only',action='store_true')
+    parser.add_argument('--expansion-only',action='store_true')
     args=parser.parse_args()
     def capture(page,name):
         if args.screenshots:
@@ -545,6 +616,9 @@ def main():
                 browser=playwright.chromium.connect_over_cdp(endpoint)
                 if args.wagon_only:
                     wagon_physics(browser,url,capture)
+                    return
+                if args.expansion_only:
+                    expansion(browser,url,capture)
                     return
                 if not args.mobile_only:
                     desktop(browser,url,capture)

@@ -9,6 +9,9 @@
     forest:{sky:['#739d8b','#d0d8ad'],sun:['#ffedaa',[-.50,.43,-1],.055],light:['#c8ddba','#516954','#fde6a9',2.0],haze:'#8f9f82',density:.018},
     frost:{sky:['#5d83aa','#bed1da'],sun:['#ffe6cc',[.43,.27,-1],.052],light:['#dceafa','#8c94ac','#fcebc9',2.7],haze:'#a8b8c8',density:.017},
     night:{sky:['#253758','#546d7c'],sun:['#c5ead9',[-.15,.45,-1],.060],light:['#afccd6','#53685e','#cee9b8',1.88],haze:'#526e70',density:.016},
+    reef:{sky:['#167da2','#6bcdc1'],sun:['#aff4dc',[-.35,.6,-1],.21],light:['#a4f2e5','#548297','#baefd9',2.55],haze:'#408e9d',density:.032},
+    amber:{sky:['#679ba3','#f7d095'],sun:['#fff2ad',[.53,.42,-1],.11],light:['#eff0c2','#57613d','#ffd49c',2.95],haze:'#a3a789',density:.016},
+    rose:{sky:['#7aafdc','#f7c3c7'],sun:['#fff1c8',[-.49,.35,-1],.075],light:['#f6e8ec','#9a88ab','#ffe6bf',2.7],haze:'#bca8bd',density:.015},
   };
   const ground=(b,c,style='grass',y=-.02)=>b.part('terrain',c,0,y,-10,168,129,1,{...flat,style});
   const ribbon=(b,c,xy,width,style='paver',height=.015)=>b.ribbon(c,xy.map(([x,z])=>[x,height,z]),width,style);
@@ -471,7 +474,191 @@
     b.particles('firefly','#d9ecaa',0,.35,-8,35,6.5,19,69,583);
   }
 
-  // Every robot has two staged sockets; its other socket holds ordinary scenery.
+  function pearlglass(b){
+    ground(b,'#aebb9e','earth');
+    hills(b,['#457d84','#568b88','#487181','#729e90'],692,-41);
+    ribbon(b,'#e2cb99',[[.4,13],[.9,4],[-.8,-4],[.9,-12],[5,-21]],4.2,'earth');
+    const coral=(x,z,s,color)=>b.fixture(x,0,z,0,()=>{
+      each(6,i=>{
+        const a=i*2.4, X=Math.cos(a)*s*.54,Z=Math.sin(a)*s*.52,Y=s*(.64+(i%3)*.39);
+        tube(b,color,[0,.12,0],[X,Y,Z],s*.16);
+        for(const d of [-1,1]){
+          const tip=[X+d*s*.31,Y+s*.37,Z+s*.12];
+          tube(b,color,[X*.72,Y*.70,Z*.72],tip,s*.105);
+          b.part('ball',i%2?'#edb185':color,...tip,s*.17,s*.20,s*.16);
+        }
+      });
+      b.part('canopy','#788f8b',0,.16,0,s*1.36,.43,s*1.18);
+    },null);
+    for(const [x,z,s,c] of [[-13,-8,1.6,'#cf826f'],[-5,-12,1.2,'#ad709c'],[9,-3,1.1,'#f2a971'],[15,-11,1.6,'#d57985'],[1,-17,1.8,'#e2a272'],[-19,-17,2.1,'#bf7ea4'],[15,-22,1.9,'#e58e6d'],[-13,0,1.5,'#bf79a3']]){
+      coral(x,z,s,c);
+    }
+    for(const [x,z,h] of [[-17,-13,5.1],[-16,-19,5.9],[-7,-23,6.6],[3,-21,4.5],[18,-14,6.3],[20,-5,5.5],[12,-26,7.4]]){
+      b.motion(x,0,z,0,(actor,t)=>{actor.rotation.z=.16*Math.sin(t*1.0+x);actor.rotation.x=.07*Math.sin(t*.68+z);},()=>{
+        for(const s of [-1,1])for(let i=0;i<5;i++){
+          const y=h*(.19+i*.14);
+          b.part('blade',i%2?'#45987e':'#6aa282',s*(.21+i*.075),y,s*.11,h*.18,h*.40,.11,{ry:s*.41,rz:s*(.36+i*.10),solid:false});
+        }
+      });
+    }
+    // A broken wooden stern, cargo ribs, and an old stone arch give three different depth cues.
+    b.fixture(-7.6,.17,-21,-.78,()=>{
+      b.part('hull','#8c6952',0,1.52,0,7.2,2.5,9.6,{rz:-.15,style:'timber'});
+      for(let i=0;i<7;i++){
+        const z=(i-3)*.99;
+        for(const s of [-1,1])tube(b,'#a98058',[s*.9,1,z],[s*2.95,2.89,z],.17,'timber');
+      }
+      tube(b,'#937255',[0,1.7,-.95],[-.7,6.7,-1.9],.33,'timber');
+      b.part('sail','#c49f87',-.12,4.8,-1.61,3.35,2.80,.55,{rz:-.26,ry:-.21,style:'cloth'});
+      for(let i=0;i<4;i++)disk(b,'#bec2a6',-2.1+i*1.04,2.45,3.17,.39,.11,.39,{rx:PI/2,style:'metal'});
+    });
+    arch(b,7.1,.05,-22.1,5.1,3.1,'#92a68e',.79);
+    for(const [x,z,type] of [[-14,-13,'nautilus'],[-4,-8,'nautilus'],[14,-6,'buoy'],[7,-18,'buoy'],[4,-16,'vessel'],[-13,-15,'vessel'],[-9,-5.4,'cairn'],[16,-8,'cairn']])decoy(b,type,x,0,z);
+    for(const [x,y,z,count,color] of [[-6,5.4,-15,13,'#f5c675'],[7.5,7.9,-21,19,'#bde8de'],[-10,2.6,-23,13,'#ea9d88']]){
+      b.motion(x,y,z,0,(actor,t,age)=>{
+        const q=t*.25+x*.09,dart=age<1.6?2.2*Math.sin(Math.min(age,1.6)*PI/1.6):0;
+        actor.position.set(Math.sin(q)*5.6+dart,Math.sin(q*1.4)*.85,Math.cos(q)*2.6);
+        actor.rotation.y=Math.atan2(5.6*Math.cos(q),-2.6*Math.sin(q));
+      },()=>spread(count,440+count,(r,i)=>{
+        const X=(r()-.5)*4.7,Y=(r()-.5)*1.58,Z=(r()-.5)*4.30,s=.38+r()*.63;
+        b.part('ball',i%3?color:'#81bcc2',X,Y,Z,s*.36,s*.43,s*.93);
+        b.part('flag',color,X,Y+.035,Z-s*.52,s*.13,s*.51,s*.39,{ry:PI/2,rz:PI});
+        b.part('ball','#345363',X+s*.17,Y+s*.054,Z+s*.25,s*.082,s*.078,s*.082);
+      }), 'swim');
+    }
+    b.particles('bubble','#b6e4df',0,.4,-13,39,13,26,52,380);
+  }
+
+  function fernback(b){
+    ground(b,'#b3a464');
+    hills(b,['#65865c','#8ca761','#b4965f','#748e58'],187,-43);
+    ribbon(b,'#d2b178',[[0,13],[1.9,6],[-.42,-4],[2,-12],[4,-23]],4.8,'earth');
+    for(const [x,z,s] of [[-19,-12,2.9],[-12,-17,2.4],[-6,-25,3.1],[13,-23,2.4],[18,-14,2.8],[20,-2,1.7],[-18,.7,1.7]]){
+      tube(b,'#927351',[x,0,z],[x+s*.16,s*1.72,z-.2],s*.21,'timber');
+      for(let i=0;i<8;i++){
+        const q=i*PI/4;
+        b.part('blade',i%2?'#648b4b':'#85a756',x+s*(.16+Math.sin(q)*.51),s*(1.65+(i%3)*.04),z+s*Math.cos(q)*.52,s*.43,s*1.48,s*.13,{ry:q,rx:1.35});
+      }
+      flowerbank(b,x,z,s*.84,'#de9857');
+    }
+    rocks(b,65,['#a18563','#c3a076','#857a5d'],688,-29);
+    // Fossil arch above a shallow dig; loose amber stones break independently.
+    tube(b,'#d9bd87',[-13.6,2.42,-19.2],[-7.0,2.97,-19],.26);
+    for(let i=0;i<6;i++){
+      const x=-13.6+i*1.1,y=2.42+i*.091;
+      for(const s of [-1,1]){
+        const pt=a=>[x+.19*Math.sin(a),y-.32+1.92*Math.cos(a),-19.2+s*1.58*Math.sin(a)];
+        each(7,j=>tube(b,'#dbc59e',pt(.9+j*.17),pt(.9+(j+1)*.17),.17-(j*.01)));
+      }
+      b.part('ball','#c6ad86',x,y,-19.2,.55,.38,.42);
+    }
+    for(const [x,z] of [[-14,-7.9],[-9.6,-4.4],[-3.5,-12],[6.2,-8.2],[14.9,-12.2],[15.8,-3.2]]){
+      rock(b,x,0,z,1.22,.81,.89,'#9c8867');
+      b.fixture(x+.81,0,z+.34,.4,()=>{
+        b.part('pebble','#d49b4a',0,.23,0,.58,.58,.46,shades.lamp);
+        tube(b,'#926444',[-.17,.21,.16],[.18,.35,.15],.051);
+      },null);
+    }
+    // The dinosaur rigs have separate necks, tails and legs, not a sliding silhouette.
+    function herbivore(x,z,s,long,heading){
+      const body=long?'#799653':'#b28559',belly=long?'#b1b570':'#d8ac76';
+      b.motion(x,0,z,heading,(a,t)=>{
+        a.position.z=Math.sin(t*.32+x)*1.35*s;a.position.y=Math.abs(Math.sin(t*1.8))*.071*s;
+        a.rotation.y=Math.sin(t*.32+x)*.13;
+      },()=>b.fixture(0,0,0,0,()=>{
+        b.part('ball',body,0,1.40,-.10,1.55,1.62,2.57);
+        b.part('ball',belly,0,1.25,.46,1.42,1.22,1.45);
+        for(const side of [-1,1])for(const end of [-1,1])b.motion(side*.46,1.35,end*.71,0,(a,t)=>{a.rotation.x=side*end*Math.sin(1.8*t)*.24;},()=>{
+          b.part('ball',body,0,-.54,0,.48,1.39,.57);
+          b.part('ball',belly,0,-1.19,.10,.52,.30,.61);
+        });
+        b.motion(0,1.40,-1.11,0,(a,t)=>{a.rotation.y=.38*Math.sin(t*.92);},()=>{
+          tube(b,body,[0,0,0],[0,-.28,-.88],.53);
+          tube(b,body,[0,-.28,-.79],[0,-.31,-1.82],.27);
+          tube(b,belly,[0,-.31,-1.72],[.15,-.12,-2.36],.12);
+        });
+        b.motion(0,1.51,.77,0,(a,t)=>{a.rotation.x=.15*Math.sin(t*.86+x);a.rotation.z=.085*Math.sin(t*.63);},()=>{
+          const y=long?1.96:.43,z=long?.83:.69;
+          tube(b,body,[0,0,0],[0,y*.56,z*.63],long?.56:.72);
+          tube(b,body,[0,y*.51,z*.55],[0,y,z],long?.41:.65);
+          if(!long)b.part('canopy','#af7759',0,y+.13,z-.36,1.16,1.12,.58);
+          b.part('ball',body,0,y,z,.75,.62,1.02);
+          b.part('ball',belly,0,y-.13,z+.34,.66,.31,.52);
+          for(const side of [-1,1]){
+            b.part('ball','#323c3d',side*.323,y+.073,z+.186,.105,.12,.11);
+            if(!long)b.part('cone','#edcb93',side*.24,y+.33,z+.25,.16,.43,.17,{rx:.59});
+          }
+        });
+      },undefined,s),'rustle');
+    }
+    herbivore(-6.8,-27.0,2.24,true,1.00);
+    herbivore(9.9,-20.8,1.60,false,-.86);
+    birds(b,4,8.6,-29,'#a07d61',1);
+    b.particles('pollen','#f2d999',0,.24,-13,42,5,25,46,441);
+  }
+
+  function rosecrown(b){
+    ground(b,'#90a56d');
+    hills(b,['#79977a','#919c82','#8795a1','#b0aa9b'],141,-50);
+    ribbon(b,'#ddd0bc',[[0,13],[0,5],[-.2,-1],[-3.3,-6],[-2.8,-11],[0,-15],[0,-23]],4.1,'paver');
+    ribbon(b,'#d5bfc2',[[-19,-7],[0,-7],[19,-7]],2.3,'paver');
+    const stone='#dec1c5', shell='#d0a9b5', cream='#f5daa7', blue='#656d9a';
+    p(b,stone,0,3.64,-20.8,12.8,7.3,3.9,m('plaster'));
+    p(b,'#ecd1cc',0,7.58,-22.7,8.2,3.04,3.8,m('plaster'));
+    b.fixture(0,0,-22.7,0,()=>roof(b,8.7,2.45,4.2,9.02,'#7780b0','#585d8c'));
+    for(const s of [-1,1]){
+      p(b,shell,s*10,2.11,-21.2,7.2,4.2,1.9,m('brick'));
+      p(b,cream,s*10,4.28,-20.18,7.5,.26,.54,m('stone'));
+      for(let i=0;i<8;i++)p(b,stone,s*(6.92+i*.87),4.63,-20.32,.48,.64,.63,m('plaster'));
+      for(const x of [s*3.25,s*5.6])window(b,x,4.15,-18.81,.78,1.39,'#a6838c',true,true);
+    }
+    for(const [x,z,r,h] of [[-12.1,-20.2,1.47,6.15],[12.1,-20.2,1.47,6.15],[-6.1,-19.2,1.34,8.55],[6.1,-19.2,1.34,8.55],[0,-23.8,1.15,11.15]]){
+      disk(b,stone,x,h/2,z,2*r,h,2*r,m('plaster'));
+      disk(b,shell,x,h-.22,z,2.2*r,.49,2.2*r,m('brick'));
+      disk(b,cream,x,h+.14,z,2.37*r,.20,2.37*r,m('stone'));
+      b.part('cone',blue,x,h+1.26,z,r*2.31,2.37,r*2.31,m('tile'));
+      for(let i=0;i<8;i++){
+        const a=i*PI/4;
+        p(b,'#a3a6cd',x+Math.sin(a)*r*.86,h+.60,z+Math.cos(a)*r*.86,.115,.77,.10,{ry:a,rx:-.36});
+      }
+      tube(b,cream,[x,h+2.43,z],[x,h+3.39,z],.085,'metal');
+      b.motion(x,h+3.12,z,0,(a,t,age)=>{a.rotation.y=(.24+Math.max(0,1-age))*Math.sin(2.8*t+x);},()=>{
+        b.part('flag','#bf557a',.40,.03,0,.85,.49,.036,{style:'cloth'});
+      },'flutter');
+      if(x)window(b,x,h*.56,z+r-.02,.51,.85,'#a88cab',true);
+    }
+    const gateZ=-18.72;
+    p(b,'#745a76',0,1.54,gateZ,3.70,3.04,.22,m('timber'));
+    b.part('ball','#826484',0,2.88,gateZ,3.71,3.06,.23,m('timber'));
+    arch(b,0,0,gateZ+.12,3.72,2.36,cream,.47);
+    for(let i=-4;i<=4;i++)p(b,i%2?'#a38394':'#98748c',i*.36,1.25,gateZ+.14,.035,2.48,.055,m('timber'));
+    for(const s of [-1,1]){
+      b.part('ring',cream,s*.28,1.17,gateZ+.22,.20,.22,.10,shades.metal);
+      for(const z of [-15.9,-10.1,-4.0])flowerbank(b,s*(7+((z+16)%3)*.94),z,1.0,'#d47991');
+    }
+    window(b,0,6.01,gateZ,1.56,1.64,'#c7a0bd',true,true);
+    p(b,cream,0,4.98,gateZ+.47,3.39,.18,1.13,m('stone'));
+    for(let i=-5;i<=5;i++)tube(b,'#c69e76',[i*.29,5.05,gateZ+.96],[i*.29,5.59,gateZ+.96],.052,'metal');
+    p(b,'#d1b68d',0,5.60,gateZ+.96,3.28,.085,.092,shades.metal);
+    disk(b,'#aa91a7',2.4,.21,-10.7,3.8,.42,3.8,m('stone'));
+    disk(b,'#7eb5c1',2.4,.435,-10.7,3.43,.026,3.43,m('water'));
+    disk(b,'#b6a1b5',2.4,.78,-10.7,.55,.81,.55,m('stone'));
+    b.part('dish',cream,2.4,1.25,-10.7,1.22,.52,1.22,m('stone'));
+    b.particles('bubble','#dcf1e9',2.4,1.39,-10.7,1.12,1.23,1.12,31,841);
+    for(const [x,z] of [[-12,-7.9],[-5.8,-10.8],[8.2,-8.2],[13.8,-9.7]]){
+      lamp(b,x,z,2.52,'#f2bd76');
+      decoy(b,'ballerina',x+.81,0,z+.40);
+    }
+  }
+
+  function expansion(name,district,brief,theme,build,cast,eye,pitch){
+    const slots=cast.map(([, , clue, ...points])=>points.map(point=>[...point,clue]));
+    const subjects=cast.map(([label,type],i)=>[`r${i}`,label,type,...slots[i][0]]);
+    SCENES.levels.push(make({name,district,brief,eye,pitch,reward:12+SCENES.levels.length*2,...themes[theme]},
+      subjects,build,slots.map(p=>p[1]),slots.map(p=>p.slice(2))));
+  }
+
+  // Existing districts pair their two hand-placed sockets with two delivery-yard sockets.
   function add(name,district,brief,theme,build,cast,pitch=-.17) {
     const subjects=cast.map(([name,type,a,_,color],i)=>[`r${i}`,name,type,...a,color]);
     const reward=12+SCENES.levels.length*2;
@@ -490,7 +677,7 @@
     ['Saffron','lantern',[-8.3,0,-6.85,'Check the low lantern in front of a striped awning.'],[18.72,0,-6.11,'Look at the lantern sitting in the far-right lane.']],
     ['Olive','spigot',[6.89,0,-6.43,'Look for a watering can in the right-hand lane.'],[-14.17,0,-5.72,'A can is waiting outside the left fruit stall.']],
   ]);
-  add('Tidemill Lock','THE WORKING CANAL','Crosscheck both banks and the small loading piers. The water moves; the hiding spots stay put.','dawn',lock,[
+  add('Tidemill Lock','THE WORKING CANAL','Check both banks and the small loading piers. Look for movement among the ropes and floats.','dawn',lock,[
     ['Moor','coil',[-9.23,.22,-5.15,'Search the coils on the left loading pier.'],[9.32,.23,-5.78,'Search the coils on the right loading pier.']],
     ['Lead','buoy',[3.79,-.51,-7.3,'Find the float on the right half of the channel.'],[-4.03,-.51,-8.65,'Find the float on the left half of the channel.']],
     ['Latch','gauge',[-11.26,0,-9.81,'Look at the dial on the left bank before the bridge.'],[11.64,0,-10.5,'Check the instrument on the right bank before the bridge.']],
@@ -530,7 +717,7 @@
     ['Track','coil',[8.46,.25,-7.12,'A reel is sitting on the right, back from the platform edge.'],[-10.5,.25,-7.71,'Look left along the rear platform edge for the reel.']],
     ['Rime','gauge',[-15.65,.25,-6.55,'Find the little dial at the far left of the open platform.'],[16.7,.25,-6.79,'Find the dial beyond the last lamp on the right.']],
   ]);
-  add('Firefly Conservatory','THE LAST ROUND','Make one last circuit of the conservatory. Look from the pools in front to the high shelves near the glass.','night',conservatory,[
+  add('Firefly Conservatory','THE EVENING CIRCUIT','Search from the pools in front to the high shelves near the glass.','night',conservatory,[
     ['Lumen','lantern',[-12.35,0,-4.44,'Check just outside the left reflecting pool.'],[11.11,0,-4.34,'Check just outside the right reflecting pool.']],
     ['Viridian','planter',[-8.0,.795,-10.8,'Look on the bench behind the left reflecting pool.'],[7.92,.795,-10.81,'Look on the bench behind the right reflecting pool.'],'#899b78'],
     ['Specimen','vessel',[15.53,.795,-6.51,'Check the far-right specimen bench.'],[-15.65,.795,-6.56,'Check the far-left specimen bench.'],'#879691'],
@@ -538,4 +725,22 @@
     ['Jade','cairn',[13.72,0,-8.67,'Search among the flowers to the right of the garden path.'],[-13.72,0,-8.83,'Search among the flowers to the left of the garden path.'],'#7d8e7e'],
     ['Chime','gauge',[-5.24,0,-13.63,'Find the dial between the left wing and the main glasshouse.'],[5.27,0,-13.58,'Find the dial between the right wing and the main glasshouse.']],
   ]);
+  expansion('Pearlglass Reef','BENEATH THE TIDE','Look between coral heads, diving gear and the ribs of an old wreck. The smallest swimmers aren’t all fish.','reef',pearlglass,[
+    ['Pearl','nautilus','Search the shells on the left half of the reef.',[-10.0,0,-9.5],[-7.5,0,-8.0],[-11.0,0,-13.4],[-6.9,0,-4.4]],
+    ['Tidepool','buoy','Scan the diving floats on the right.',[9.5,0,-7.4],[13.0,0,-5.3],[10.7,0,-13.5],[6.8,0,-15.4]],
+    ['Gaugefin','vessel','Look for salvage equipment near the wreck and the center channel.',[-4.6,0,-16.7],[-2.8,0,-10.2],[2.3,0,-13.8],[-3.3,0,-6.6]],
+    ['Barnacle','cairn','Search the little rock piles on the near sand flats.',[-11.2,0,-2.3],[9.0,0,-2.1],[-3.9,0,-.8],[11.7,0,.15]],
+  ],[0,5.2,14],-.15);
+  expansion('Fernback Valley','THE AMBER DIG','Scan the dig and the fern banks while gentle giants browse behind the fossils. Watch for a little metal tail.','amber',fernback,[
+    ['Ticktail','raptor','Look for a striped tail on the ledges near the dig.',[-9.2,0,-10.6],[-10.3,0,-14.2],[-6.3,0,-8.3],[-5.3,0,-15.2]],
+    ['Amber','cairn','Check the amber stones on the right side of the valley.',[9.7,0,-9.8],[11.7,0,-6.2],[13.6,0,-11.6],[15.8,0,-8.0]],
+    ['Fiddlehead','planter','Search the young ferns beside the lower trail.',[-8.6,0,-1.8],[9.6,0,-.6],[-2.5,0,-3.4],[5.1,0,-4.2]],
+    ['Excavator','coil','Look for dig equipment along the far edge of the trail.',[-2.6,0,-11.8],[3.9,0,-14.3],[7.0,0,-15.8],[-.2,0,-17.5]],
+  ],[0,5.5,14.6],-.14);
+  expansion('Rosecrown Court','THE ROYAL GARDENS','Pick out the wind-up guests among the roses, fountain and castle gates. One dances in a petal skirt.','rose',rosecrown,[
+    ['Pirouette','ballerina','Look for a dancing figure beside the rose beds.',[-8.1,0,-7.6],[-10.3,0,-12.1],[10.2,0,-11.4],[8.8,0,-5.2]],
+    ['Posy','planter','Scan the planters around the path in front of the castle.',[-5.5,0,-3.1],[5.8,0,-3.4],[-5.1,0,-6.4],[6.1,0,-8.9]],
+    ['Regalia','gauge','Check the decorations near the gate and fountain.',[-2.7,0,-14.7],[3.6,0,-15.0],[-1.0,0,-11.5],[5.4,0,-13.5]],
+    ['Gilt','lantern','Check the low lights along the edges of the courtyard.',[-14,0,-6.2],[15.0,0,-6.1],[-11.8,0,-3.4],[12.4,0,-2.8]],
+  ],[0,5.65,14.8],-.105);
 })();

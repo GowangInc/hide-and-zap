@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Hide & Zap",
   "short_name": "Hide & Zap",
-  "description": "Find distinctive little robots in twelve 3D worlds. The hiding spots change with every tour. No timer and no lives to lose.",
+  "description": "Find distinctive little robots in fifteen 3D worlds. The hiding spots change with every tour. No timer and no lives to lose.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

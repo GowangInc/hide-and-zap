@@ -236,7 +236,7 @@ const makeLookout = (canvas, onFailure) => {
       batches=fixed;transform.copy(prev);
     }
     function particles(kind,color,x,y,z,width,height,depth,count,seed) {
-      const velocity={snow:.12,rain:1.44,pollen:.055,firefly:.075,steam:.21}[kind];
+      const velocity={snow:.12,rain:1.44,pollen:.055,firefly:.075,steam:.21,bubble:.19}[kind];
       const falling=kind==='rain'||kind==='snow', isRain=kind==='rain', puff=kind==='steam';
       const mesh=new T.InstancedMesh(geo.ball,material(puff?'solid':'lamp'),count);
       mesh.frustumCulled=false;

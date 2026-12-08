@@ -1,6 +1,6 @@
 # Hide & Zap
 
-A relaxed hidden-robot game set in twelve little 3D worlds. Take your time, search the scenery, and find the robots hiding among the everyday objects and people. There is no timer and no lives to lose.
+A relaxed hidden-robot game set in fifteen little 3D worlds. Take your time, search the scenery, and find the robots hiding among everyday objects and people. There is no timer and no lives to lose.
 
 **[Play Hide & Zap](https://gowanginc.github.io/hide-and-zap/)**
 
@@ -15,8 +15,8 @@ A relaxed hidden-robot game set in twelve little 3D worlds. Take your time, sear
 
 ## Explore and interact
 
-- **Twelve worlds:** search orchards, harbors, markets, a greenhouse and other detailed scenes. Robots and some scenery change locations between tours; after the last level, start again with new hiding places.
-- **Hidden in plain sight:** robots resemble nearby objects, and some are disguised as walking people. Look closely before shooting.
+- **Fifteen worlds:** search orchards, harbors, markets, a greenhouse, an underwater reef, a dinosaur dig and a fairy-tale castle courtyard. After the last level, start a new tour with new hiding places.
+- **Hidden in plain sight:** robots march, hop, scuttle, roll or swim. Some are disguised as people, who wander and stop on their own.
 - **A responsive world:** loose props can break, fall or react. Windows and greenhouse glass can shatter, revealing scenes or targets behind them. Buildings, fences and other permanent structures remain intact.
 - **Mind the townspeople:** a direct hit makes a person react and shows a warning; they are not targets.
 - **A final shot:** the last robot in a round gets a slow-motion bullet follow and a celebratory impact.
@@ -25,7 +25,7 @@ A relaxed hidden-robot game set in twelve little 3D worlds. Take your time, sear
 
 ## Blasters and settings
 
-Choose **Blasters** in the menu to switch between semi-auto and automatic. Both use the same scope. On touch devices, tap the scene for one shot; in automatic mode, hold **Fire** for continuous shots. On desktop, hold Space for automatic fire.
+Choose **Blasters** in the menu to switch between semi-auto and automatic. Both use the same scope. On touch devices, tap the scene for one shot; in automatic mode, hold **Fire** with one finger and drag to aim with another. Either finger can go down first. On desktop, hold Space for automatic fire.
 
 ![The blaster selection menu](screenshots/blasters.png)
 

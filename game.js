@@ -4,7 +4,7 @@
   const icon = id => `<svg class="icon" aria-hidden="true"><use href="#i-${id}"/></svg>`;
   const modes=[
     ['semi','Semi-auto','Tap the scene to fire at the crosshair.'],
-    ['automatic','Automatic','Tap the scene for one shot. Hold Fire for continuous fire.'],
+    ['automatic','Automatic','Tap for one shot. Hold Fire with one finger and drag with another to aim.'],
   ];
   const magnification=3.5, firstAutoDelay=230, autoInterval=185;
   const mouseHint=()=>matchMedia('(pointer: fine) and (hover: hover)').matches;
@@ -131,11 +131,15 @@
     lookout.pan(e.clientX-drag.x,e.clientY-drag.y);
     drag.x = e.clientX; drag.y = e.clientY;
   }
+  document.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch' && drag?.touch && drag.id!==e.pointerId) drag.tapUntil=-Infinity;
+  },true);
   stage.addEventListener('pointerdown', e => {
-    if(drag && !e.isPrimary) drag.tapUntil=-Infinity;
-    if (!e.isPrimary || e.button !== 0 || drag || dialog.open || scope.disabled) return;
+    const touch=e.pointerType==='touch';
+    if ((!touch && !e.isPrimary) || e.button!==0 || drag || dialog.open || scope.disabled) return;
     stage.focus({preventScroll:true});
-    drag = {id:e.pointerId,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch',tapUntil:e.timeStamp+350,panning:false};
+    // A second finger can aim while the first holds Fire, but it can't tap to shoot.
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,touch,tapUntil:e.isPrimary&&!trigger?e.timeStamp+350:-Infinity,panning:false};
     stage.setPointerCapture(e.pointerId);
     stage.classList.add('dragging');
     if(!drag.touch) pressTrigger(e.pointerId,false);
@@ -150,7 +154,6 @@
   for (const event of ['pointercancel','lostpointercapture']) stage.addEventListener(event,e=>{ if (drag?.id === e.pointerId) endDrag(); });
   fire.addEventListener('pointerdown',e=>{
     if(e.button!==0 || trigger) return;
-    if(drag?.touch) drag.tapUntil=-Infinity;
     fire.setPointerCapture(e.pointerId);
     pressTrigger(e.pointerId);
   });
