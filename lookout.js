@@ -226,7 +226,10 @@ const makeLookout = (canvas, onFailure) => {
       pivot.add(actor);parent.add(pivot);
       parent=actor;
       const tag=kind?{kind,actor,at:-Infinity,down:null}:null;
+      const robot=robots.get(robotId);
+      if(robot===outer) robot.userData.locomotion=actor;
       const tick=t=>{
+        if(robot?.userData.wreck) return;
         if(tag?.down) fallVisitor(tag,t);
         else step(actor,t,t-(tag?.at??-Infinity));
       };
@@ -435,6 +438,22 @@ const makeLookout = (canvas, onFailure) => {
     mesh.setMatrixAt(index,collapsed);mesh.instanceMatrix.needsUpdate=true;
     if(mesh.castShadow)renderer.shadowMap.needsUpdate=true;
   }
+  const wreckPaint=new T.Color('#687078'), wreckTint=new T.Color(), robotSparks=new T.Color('#ffc68a');
+  function wreckRobot(robot){
+    if(robot.userData.wreck) return;
+    robot.userData.wreck=true;
+    const mover=robot.userData.locomotion;
+    if(mover) mover.position.y=0; // Lose the hop or hover height without moving the wreck sideways.
+    robot.traverse(mesh=>{
+      if(!mesh.isInstancedMesh) return;
+      for(let i=0;i<mesh.count;i++){
+        mesh.getColorAt(i,wreckTint);
+        mesh.setColorAt(i,wreckTint.lerp(wreckPaint,.62).multiplyScalar(.60));
+      }
+      mesh.instanceColor.needsUpdate=true;
+    });
+    renderer.shadowMap.needsUpdate=true;
+  }
   // The origin is the nose: the visible tip meets the point selected by the shot.
   const bullet=profile([[-.39,0],[-.39,.056],[-.383,.063],[-.35,.063],[-.345,.058],[-.332,.058],[-.327,.063],[-.158,.063],[-.116,.058],[-.074,.046],[-.038,.031],[-.012,.014],[0,0]],24);
   bullet.rotateX(-Math.PI/2);
@@ -473,8 +492,8 @@ const makeLookout = (canvas, onFailure) => {
   function endChase(){
     if(!chase)return;
     const {target,finish}=chase;chase=null;
-    target.visible=tracer.visible=burst.visible=false;
-    renderer.shadowMap.needsUpdate=true;
+    wreckRobot(target);
+    tracer.visible=burst.visible=false;
     camera.position.fromArray(level.eye);orient();finish();
   }
   function trackShot(now){
@@ -492,8 +511,8 @@ const makeLookout = (canvas, onFailure) => {
     camera.lookAt(chaseFocus);
     if(age>=flightSeconds){
       if(!burst.visible){
-        target.visible=tracer.visible=false;burst.visible=true;
-        renderer.shadowMap.needsUpdate=true;
+        wreckRobot(target);
+        tracer.visible=false;burst.visible=true;
         burst.position.copy(end);burst.quaternion.copy(camera.quaternion);chase.onBurst();
       }
       robotBurst(Math.min(1,(age-flightSeconds)/burstSeconds));
@@ -564,7 +583,7 @@ const makeLookout = (canvas, onFailure) => {
     chunk=builder.finish();
     clock=0;last=0;
     if(chunk.water) materials.get('water').bumpMap.offset.set(0,0);
-    for (const id of found) chunk.robots.get(id).visible=false;
+    for (const id of found) wreckRobot(chunk.robots.get(id));
     scene.add(chunk.root);chunk.root.updateMatrixWorld(true);
     orient();
   }
@@ -592,7 +611,7 @@ const makeLookout = (canvas, onFailure) => {
     ray.intersectObjects(chunk.solid,false,hits);
     for (const hit of hits) {
       const {object,instanceId}=hit, data=object.userData;
-      if (data.robot&&!chunk.robots.get(data.robot).visible || data.reaction?.down || data.removed?.has(instanceId)) continue;
+      if (data.robot&&chunk.robots.get(data.robot).userData.wreck || data.reaction?.down || data.removed?.has(instanceId)) continue;
       return hit;
     }
   }
@@ -631,13 +650,15 @@ const makeLookout = (canvas, onFailure) => {
     const {object,instanceId}=hit, {robot,reaction,style,breakable,groups,effect}=object.userData;
     if(robot){
       const target=chunk.robots.get(robot);
-      loseSupport(target.userData);
       if(onFinalImpact&&!reduced.matches){
         const start=camera.position.clone(),end=hit.point.clone();
         const right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion);
         tracer.visible=true;tracer.quaternion.copy(camera.quaternion);
         chase={start,end,right,target,length:start.distanceTo(end),began:performance.now(),finish:onFinalImpact,onBurst};
-      }else {target.visible=false;renderer.shadowMap.needsUpdate=true;}
+      }else{
+        wreckRobot(target);
+        if(!reduced.matches) impactAt(hit,robotSparks);
+      }
       render();return {kind:'robot',id:robot,tracking:!!chase};
     }
     if(reaction){

@@ -661,6 +661,77 @@ def graphic_option(browser,url,capture):
     print('Extra setting: bad code rejected; only opted-in direct hits knock villagers down; turning off or reloading restores standard play.')
 
 
+def robot_wrecks(browser,url,capture):
+    with browser.new_context(viewport={'width':1200,'height':800},reduced_motion='reduce') as context:
+        page=context.new_page()
+        page.add_init_script('''(() => {
+          const key='hide-and-zap-v1';
+          if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({layouts:[0]}));
+        })();''')
+        page.goto(url)
+        cdp=context.new_cdp_session(page)
+        count=page.locator('#count')
+        rig=Lookout(page,0)
+        first=rig.robots[1]
+        def models():
+            proto=cdp.send('Runtime.evaluate',{'expression':'THREE.InstancedMesh.prototype'})['result']['objectId']
+            return cdp.send('Runtime.queryObjects',{'prototypeObjectId':proto})['objects']['objectId']
+        def appearance(meshes,id):
+            return cdp.send('Runtime.callFunctionOn',{'objectId':meshes,'returnByValue':True,
+                'arguments':[{'value':id}],'functionDeclaration':'''function(id){
+                  const color=new THREE.Color(),parts=[];
+                  for(const m of this){
+                    if(m.userData?.robot!==id) continue;
+                    let parent=m;
+                    while(parent?.visible&&!parent.isScene) parent=parent.parent;
+                    if(!parent?.isScene) continue;
+                    m.getColorAt(0,color);parts.push([m.id,color.r+color.g+color.b,m.matrixWorld.elements]);
+                  }
+                  parts.sort((a,b)=>a[0]-b[0]);
+                  return {count:parts.length,light:parts.reduce((sum,p)=>sum+p[1],0),poses:parts.map(p=>p[2])};
+                }'''})['result']['value']
+        meshes=models()
+        intact=appearance(meshes,first['id'])
+        rig.aim(first['aim'])
+        click(page,'Zoom in')
+        gesture(page,0,0)
+        expect(count).to_have_text('1 / 4')
+        page.wait_for_function('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+        wreck=appearance(meshes,first['id'])
+        assert wreck['count']==intact['count']>0 and wreck['light']<intact['light']
+        capture(page,'robot-wreck')
+        gesture(page,0,0)
+        expect(count).to_have_text('1 / 4')
+        page.emulate_media(reduced_motion='no-preference')
+        page.wait_for_timeout(1050)
+        assert appearance(meshes,first['id'])==wreck, 'Tagged robot resumed moving'
+        page.emulate_media(reduced_motion='reduce')
+        page.reload()
+        rig=Lookout(page,0)
+        meshes=models()
+        expect(count).to_have_text('1 / 4')
+        assert appearance(meshes,first['id'])['count']==wreck['count']
+        assert abs(appearance(meshes,first['id'])['light']-wreck['light'])<.0001
+        remaining=rig.robots[2:]+rig.robots[:1]
+        for i,robot in enumerate(remaining,2):
+            rig.aim(robot['aim'])
+            click(page,'Zoom in')
+            if i==4:
+                final_intact=appearance(meshes,robot['id'])
+                page.emulate_media(reduced_motion='no-preference')
+            gesture(page,0,0)
+            expect(count).to_have_text(f'{i} / 4')
+            if i<4:
+                click(page,'Zoom out')
+        expect(page.locator('#stage')).to_have_class('tracking')
+        expect(page.get_by_role('dialog')).to_contain_text('Lookout cleared!',timeout=10000)
+        final_wreck=appearance(meshes,remaining[-1]['id'])
+        assert final_wreck['count']==final_intact['count']>0 and final_wreck['light']<final_intact['light']
+        click(page,'Next lookout')
+        expect(page.locator('#place')).to_have_text('Lantern Quay')
+    print('Robot wrecks: visible, dark and stationary after tagging; retained on reload and after the final shot; no duplicate credit.')
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--screenshots',type=Path)
@@ -668,6 +739,7 @@ def main():
     parser.add_argument('--wagon-only',action='store_true')
     parser.add_argument('--expansion-only',action='store_true')
     parser.add_argument('--extra-options-only',action='store_true')
+    parser.add_argument('--wrecks-only',action='store_true')
     args=parser.parse_args()
     def capture(page,name):
         if args.screenshots:
@@ -690,6 +762,9 @@ def main():
                     return
                 if args.extra_options_only:
                     graphic_option(browser,url,capture)
+                    return
+                if args.wrecks_only:
+                    robot_wrecks(browser,url,capture)
                     return
                 if not args.mobile_only:
                     desktop(browser,url,capture)
