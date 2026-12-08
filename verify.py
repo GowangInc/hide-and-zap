@@ -487,11 +487,21 @@ def mobile(browser,url,capture):
     click(phone,'关闭')
     assert phone.evaluate(saved)=={**prior,'lang':'zh-Hans'}
     expect(phone.get_by_role('button',name='缩小')).to_be_visible()
-    # Lifting after aiming, or tapping the scene, must never fire a touch shot.
-    gesture(phone,2,-1,cdp)
-    gesture(phone,0,0,cdp)
-    expect(phone.locator('#count')).to_have_text('0 / 4')
-    tap_button('#fire')
+    expect(phone.locator('#fire')).to_be_hidden()
+    # A pan that returns to its starting point and a stationary hold are not taps.
+    touch_event(cdp,'touchStart',90,320)
+    touch_event(cdp,'touchMove',135,320)
+    touch_event(cdp,'touchMove',90,320)
+    touch_event(cdp,'touchEnd')
+    touch_event(cdp,'touchStart',90,320)
+    phone.wait_for_timeout(460)
+    touch_event(cdp,'touchEnd')
+    expect(phone.locator('#burst')).not_to_have_class('hit')
+    expect(phone.locator('#burst')).not_to_have_class('miss')
+    # Normal finger jitter is still one tap; aim stays on the centered robot.
+    touch_event(cdp,'touchStart',90,320)
+    touch_event(cdp,'touchMove',92,321)
+    touch_event(cdp,'touchEnd')
     expect(phone.locator('#count')).to_have_text('1 / 4')
     expect(phone.locator('#toast')).to_contain_text('找到木结')
     context.set_offline(True)

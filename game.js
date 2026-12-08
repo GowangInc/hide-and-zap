@@ -3,8 +3,8 @@
   const $ = id => document.getElementById(id);
   const icon = id => `<svg class="icon" aria-hidden="true"><use href="#i-${id}"/></svg>`;
   const modes=[
-    ['semi','Semi-auto','Tap Fire for one shot.'],
-    ['automatic','Automatic','Tap Fire once or hold it for continuous fire.'],
+    ['semi','Semi-auto','Tap the scene to fire at the crosshair.'],
+    ['automatic','Automatic','Tap the scene for one shot. Hold Fire for continuous fire.'],
   ];
   const magnification=3.5, firstAutoDelay=230, autoInterval=185;
   const mouseHint=()=>matchMedia('(pointer: fine) and (hover: hover)').matches;
@@ -105,12 +105,12 @@
     zoomed = scoped;
     stage.classList.toggle('scoped',zoomed);
     scope.setAttribute('aria-pressed', String(zoomed));
-    fire.hidden=!zoomed;
+    fire.hidden=!zoomed || state.mode!=='automatic';
     scope.querySelector('span').textContent=tr(zoomed?'Zoom out':isDone()?'Field report':'Zoom in');
     $('view-mode').textContent=zoomed?`${magnification}×`:'';
     const scopedHint=mouseHint()
       ? state.mode==='automatic'?'Drag to aim · Click or hold Space to fire':'Drag to aim · Click to fire'
-      : state.mode==='automatic'?'Drag to aim · Hold Fire to repeat':'Drag to aim · Tap Fire';
+      : state.mode==='automatic'?'Drag to aim · Tap to shoot · Hold Fire to repeat':'Drag to aim · Tap to shoot';
     $('instructions').textContent=tr(zoomed?scopedHint:'Drag to look · Zoom to tag');
     lookout.magnify(zoomed?magnification:1);
   }
@@ -122,9 +122,9 @@
     if(zoomed) stage.focus({preventScroll:true});
   }
   function nudge(e) {
-    if(drag.mouse && !drag.panning){
-      // Leave small click jitter alone. Once panning, returning to the start is still a drag.
-      if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4) return;
+    if(!drag.panning){
+      // Measure from touchdown until the gesture is a drag; never turn it back into a tap.
+      if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<(drag.touch?8:4)) return;
       drag.panning=true;
       if(trigger?.source===drag.id) cancelTrigger();
     }
@@ -132,22 +132,25 @@
     drag.x = e.clientX; drag.y = e.clientY;
   }
   stage.addEventListener('pointerdown', e => {
+    if(drag && !e.isPrimary) drag.tapUntil=-Infinity;
     if (!e.isPrimary || e.button !== 0 || drag || dialog.open || scope.disabled) return;
     stage.focus({preventScroll:true});
-    drag = {id:e.pointerId,x:e.clientX,y:e.clientY,mouse:e.pointerType!=='touch',panning:false};
+    drag = {id:e.pointerId,x:e.clientX,y:e.clientY,touch:e.pointerType==='touch',tapUntil:e.timeStamp+350,panning:false};
     stage.setPointerCapture(e.pointerId);
     stage.classList.add('dragging');
-    if(drag.mouse) pressTrigger(e.pointerId,false);
+    if(!drag.touch) pressTrigger(e.pointerId,false);
   });
   stage.addEventListener('pointermove', e => { if (drag?.id === e.pointerId) nudge(e); });
   stage.addEventListener('pointerup', e => {
     if (drag?.id !== e.pointerId) return;
     nudge(e);
+    if(drag.touch && !drag.panning && e.timeStamp<=drag.tapUntil) pressTrigger(e.pointerId,false);
     endDrag(true);
   });
   for (const event of ['pointercancel','lostpointercapture']) stage.addEventListener(event,e=>{ if (drag?.id === e.pointerId) endDrag(); });
   fire.addEventListener('pointerdown',e=>{
     if(e.button!==0 || trigger) return;
+    if(drag?.touch) drag.tapUntil=-Infinity;
     fire.setPointerCapture(e.pointerId);
     pressTrigger(e.pointerId);
   });
