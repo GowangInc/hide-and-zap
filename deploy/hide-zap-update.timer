@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for Hide & Zap updates
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Persistent=true
+Unit=hide-zap-update.service
+
+[Install]
+WantedBy=timers.target
